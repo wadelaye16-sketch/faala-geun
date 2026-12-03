@@ -993,23 +993,6 @@ async function garderSiPasDeja(fichier) {
   }
 }
 
-/* Bandeau discret quand il n'y a plus de réseau. */
-function majReseau() {
-  let bandeau = document.getElementById('bandeau-reseau');
-  if (!bandeau) {
-    bandeau = document.createElement('div');
-    bandeau.id = 'bandeau-reseau';
-    bandeau.className = 'bandeau-reseau';
-    bandeau.setAttribute('role', 'status');
-    document.body.appendChild(bandeau);
-  }
-  bandeau.textContent = 'Hors connexion : tu peux écouter les morceaux gardés sur ton téléphone';
-  bandeau.hidden = navigator.onLine;
-}
-window.addEventListener('online', majReseau);
-window.addEventListener('offline', majReseau);
-
 if (chargerDonnees()) {
   afficher();
-  majReseau();
 }
