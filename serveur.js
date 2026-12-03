@@ -42,7 +42,7 @@ function ipLocale() {
 }
 
 /** Adresse publique du site, affichée après une publication. */
-const URL_PUBLIQUE = 'https://wadelaye16-sketch.github.io/faala-geun/';
+const URL_PUBLIQUE = 'https://faalageun.com/';
 
 /** Seuls ces dossiers peuvent recevoir des fichiers média. */
 const DOSSIERS_AUTORISES = new Set(['medias/videos', 'medias/audios', 'medias/images']);

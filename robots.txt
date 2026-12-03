@@ -1,4 +1,4 @@
 ﻿User-agent: *
 Allow: /
 
-Sitemap: https://wadelaye16-sketch.github.io/faala-geun/sitemap.xml
+Sitemap: https://faalageun.com/sitemap.xml
