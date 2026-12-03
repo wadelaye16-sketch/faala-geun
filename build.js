@@ -89,6 +89,35 @@ function estPrive(complet) {
     console.log('Espace de gestion numerote : v' + version);
   }
 
+  /* Liste des fichiers que le téléphone gardera dès la première visite :
+     toute l'application et les images. Les morceaux et les vidéos sont
+     exclus : trop lourds pour être téléchargés d'office, ils se gardent
+     à la demande, depuis le bouton ⬇. */
+  if (fs.existsSync(worker)) {
+    const tous = [];
+    const parcourir = async d => {
+      for (const e of await fsp.readdir(d, { withFileTypes: true })) {
+        const c = path.join(d, e.name);
+        if (e.isDirectory()) await parcourir(c);
+        else tous.push(path.relative(CIBLE, c).split(path.sep).join('/'));
+      }
+    };
+    await parcourir(CIBLE);
+
+    const exclus = /^(sw\.js$|admin\.html$|assets\/js\/admin\.js$|assets\/css\/admin\.css$|medias\/(audios|videos)\/|\.)/;
+    const liste = tous.filter(f => !exclus.test(f)).map(f => './' + f).sort();
+
+    const js = await fsp.readFile(worker, 'utf8');
+    const remplace = js.replace(/const PRECACHE = \[[\s\S]*?\];/,
+      'const PRECACHE = ' + JSON.stringify(liste, null, 2) + ';');
+    if (remplace === js) {
+      console.error('ERREUR : liste hors ligne impossible à écrire dans sw.js.');
+      process.exit(1);
+    }
+    await fsp.writeFile(worker, remplace, 'utf8');
+    console.log('Hors ligne : ' + liste.length + ' fichiers gardés dès la première visite.');
+  }
+
   // Sans index.html, le site serait vide : mieux vaut echouer bruyamment.
   if (!fs.existsSync(path.join(CIBLE, 'index.html'))) {
     console.error('ERREUR : index.html absent de dist/ — publication interrompue.');

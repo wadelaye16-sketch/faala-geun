@@ -21,6 +21,13 @@ const filtreActif = { videos: 'Tout', musiques: 'Tout', boutique: 'Tout' };
 /** Terme de recherche courant */
 let recherche = '';
 
+/* Hors ligne : morceaux gardés sur l'appareil.
+   CACHE_MEDIAS doit rester identique à celui du service worker (sw.js). */
+const CACHE_MEDIAS = 'faala-medias-v1';
+
+/** Adresses complètes des fichiers actuellement gardés hors ligne. */
+const horsLigne = new Set();
+
 /* ------------------------------------------------------------
    Utilitaires
    ------------------------------------------------------------ */
@@ -175,6 +182,7 @@ function lignePiste(a, i) {
     ? `<img class="piste__cover" src="${esc(a.affiche)}" alt="" loading="lazy">`
     : `<span class="piste__cover"></span>`;
   return `
+  <div class="piste-ligne">
   <button class="piste ${lecteur.index === i ? 'joue' : ''}" data-piste="${i}">
     <span class="piste__num">${surYoutube ? '▶' : enCours ? '♪' : i + 1}</span>
     ${cover}
@@ -183,7 +191,8 @@ function lignePiste(a, i) {
       <small>${esc(a.artiste || a.categorie || '')}</small>
     </span>
     ${a.duree ? `<span class="piste__duree">${esc(a.duree)}</span>` : ''}
-  </button>`;
+  </button>${boutonHorsLigne(a, i)}
+  </div>`;
 }
 
 function carteEvent(e) {
@@ -409,6 +418,7 @@ const pages = {
 
     return `
     ${enTete('musiques', 'Musiques & Khassaïdes', 'Chants religieux, récitations et enregistrements audio.')}
+    ${blocHorsMusiques()}
     ${barreFiltres('musiques', DATA.audios)}
     ${liste.length
       ? `<div class="liste-pistes">${liste.map(({ a, i }) => lignePiste(a, i)).join('')}</div>`
@@ -704,7 +714,9 @@ audio.addEventListener('play', majIcones);
 audio.addEventListener('pause', majIcones);
 audio.addEventListener('ended', pisteTerminee);
 audio.addEventListener('error', () => {
-  document.getElementById('player-artist').textContent = 'Fichier introuvable';
+  document.getElementById('player-artist').textContent = navigator.onLine
+    ? 'Fichier introuvable'
+    : "Hors connexion — ce morceau n'est pas gardé sur le téléphone";
 });
 
 audio.addEventListener('timeupdate', () => {
@@ -940,4 +952,148 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
-if (chargerDonnees()) afficher();
+/* ------------------------------------------------------------
+   Hors ligne : garder des morceaux sur le téléphone
+   ------------------------------------------------------------ */
+
+function adresseComplete(fichier) {
+  return new URL(fichier, location.href).href;
+}
+
+function estHorsLigne(fichier) {
+  return !!fichier && horsLigne.has(adresseComplete(fichier));
+}
+
+/** Relit ce qui est réellement gardé dans le cache du téléphone. */
+async function relireHorsLigne() {
+  if (!('caches' in window)) return;
+  const cache = await caches.open(CACHE_MEDIAS);
+  horsLigne.clear();
+  (await cache.keys()).forEach(r => horsLigne.add(r.url));
+}
+
+/** Télécharge un morceau et le garde sur l'appareil. */
+async function garderHorsLigne(fichier) {
+  if (!('caches' in window)) {
+    throw new Error("ce navigateur ne permet pas de garder des fichiers hors ligne.");
+  }
+  const url = adresseComplete(fichier);
+  const cache = await caches.open(CACHE_MEDIAS);
+  await cache.add(url);
+  horsLigne.add(url);
+  // Demande au téléphone de ne pas effacer ce stockage quand il manque de place.
+  try { navigator.storage?.persist?.(); } catch {}
+}
+
+async function retirerHorsLigne(fichier) {
+  const url = adresseComplete(fichier);
+  const cache = await caches.open(CACHE_MEDIAS);
+  await cache.delete(url);
+  horsLigne.delete(url);
+}
+
+function boutonHorsLigne(a, i) {
+  if (youtube(a.fichier)) return '';            // un lien YouTube ne se garde pas
+  const ok = estHorsLigne(a.fichier);
+  return `<button class="piste__hors ${ok ? 'ok' : ''}" data-hors="${i}"
+            aria-label="${ok ? 'Retirer du hors ligne' : 'Garder hors ligne'} : ${esc(a.titre)}"
+            title="${ok ? 'Disponible hors ligne' : 'Garder hors ligne'}">${ok ? '✓' : '⬇'}</button>`;
+}
+
+function blocHorsMusiques() {
+  const pistes = DATA.audios.filter(a => !youtube(a.fichier));
+  if (!pistes.length) return '';
+  const nb = pistes.filter(a => estHorsLigne(a.fichier)).length;
+  return `<div class="hors-bloc">
+    <span>${nb === pistes.length
+      ? '✓ Toutes disponibles hors ligne'
+      : `${nb} sur ${pistes.length} disponibles hors ligne`}</span>
+    ${nb < pistes.length
+      ? '<button class="bouton-hors" id="tout-hors">⬇ Tout garder</button>'
+      : ''}
+  </div>`;
+}
+
+/* Met à jour les boutons sans réafficher la page (la position de lecture
+   de l'utilisateur est conservée). */
+function majHorsLigne() {
+  document.querySelectorAll('[data-hors]').forEach(b => {
+    const a = DATA.audios[Number(b.dataset.hors)];
+    const ok = estHorsLigne(a?.fichier);
+    b.classList.toggle('ok', ok);
+    b.textContent = ok ? '✓' : '⬇';
+    b.disabled = false;
+  });
+  const bloc = document.querySelector('.hors-bloc');
+  if (bloc) bloc.outerHTML = blocHorsMusiques();
+}
+
+app.addEventListener('click', async e => {
+  /* Tout garder d'un coup */
+  const tout = e.target.closest('#tout-hors');
+  if (tout) {
+    const restant = DATA.audios.filter(a => !youtube(a.fichier) && !estHorsLigne(a.fichier));
+    tout.disabled = true;
+    let fait = 0;
+    for (const a of restant) {
+      tout.textContent = `⬇ ${fait + 1} / ${restant.length}…`;
+      try {
+        await garderHorsLigne(a.fichier);
+        fait++;
+      } catch (err) {
+        alert(`« ${a.titre} » n'a pas pu être gardé : ${err.message}\n\n` +
+              'Vérifie ta connexion et réessaie : les morceaux déjà gardés le restent.');
+        break;
+      }
+    }
+    majHorsLigne();
+    messageBref(fait ? `${fait} morceau(x) gardé(s) hors ligne` : "Rien n'a été gardé");
+    return;
+  }
+
+  /* Un morceau, un bouton ⬇ ou ✓ */
+  const b = e.target.closest('[data-hors]');
+  if (!b) return;
+  const a = DATA.audios[Number(b.dataset.hors)];
+  if (!a) return;
+
+  if (estHorsLigne(a.fichier)) {
+    if (!confirm(`Retirer « ${a.titre} » du téléphone ?\n\n` +
+                 'Tu ne pourras plus l\'écouter sans réseau tant que tu ne le regardes pas.')) return;
+    await retirerHorsLigne(a.fichier);
+    majHorsLigne();
+    return;
+  }
+
+  b.disabled = true;
+  b.textContent = '…';
+  try {
+    await garderHorsLigne(a.fichier);
+    messageBref(`« ${a.titre} » disponible hors ligne`);
+  } catch (err) {
+    alert(`Téléchargement impossible : ${err.message}\n\nVérifie ta connexion et réessaie.`);
+  }
+  majHorsLigne();
+});
+
+/* Bandeau discret quand il n'y a plus de réseau. */
+function majReseau() {
+  let bandeau = document.getElementById('bandeau-reseau');
+  if (!bandeau) {
+    bandeau = document.createElement('div');
+    bandeau.id = 'bandeau-reseau';
+    bandeau.className = 'bandeau-reseau';
+    bandeau.setAttribute('role', 'status');
+    document.body.appendChild(bandeau);
+  }
+  bandeau.textContent = 'Hors connexion : tu peux écouter les morceaux gardés sur ton téléphone';
+  bandeau.hidden = navigator.onLine;
+}
+window.addEventListener('online', majReseau);
+window.addEventListener('offline', majReseau);
+
+if (chargerDonnees()) {
+  afficher();
+  majReseau();
+  relireHorsLigne().then(majHorsLigne).catch(() => {});
+}
