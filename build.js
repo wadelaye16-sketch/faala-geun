@@ -104,7 +104,7 @@ function estPrive(complet) {
     };
     await parcourir(CIBLE);
 
-    const exclus = /^(sw\.js$|admin\.html$|assets\/js\/admin\.js$|assets\/css\/admin\.css$|medias\/(audios|videos)\/|\.)/;
+    const exclus = /^(sw\.js$|admin\.html$|assets\/js\/admin\.js$|assets\/css\/admin\.css$|medias\/(audios|audios-96k|videos)\/|\.)/;
     const liste = tous.filter(f => !exclus.test(f)).map(f => './' + f).sort();
 
     const js = await fsp.readFile(worker, 'utf8');

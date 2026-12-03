@@ -109,9 +109,16 @@ self.addEventListener('fetch', e => {
    des tranches (« bytes=12345-… »). Il faut donc savoir y répondre hors
    ligne, sinon l'avance et le démarrage ne fonctionnent pas. */
 async function mediaHorsLigne(req) {
+  // Connecté : c'est le réseau qui répond, en tranches, sans rien charger
+  // en mémoire. Sans réseau, on sert le morceau gardé sur l'appareil.
+  try {
+    return await fetch(req);
+  } catch {
+    // pas de réseau : on passe au cache ci-dessous
+  }
   const cache = await caches.open(MEDIAS);
   const plein = await cache.match(req.url);
-  if (!plein) return fetch(req);                 // pas gardé : réseau normal
+  if (!plein) return Response.error();           // ni réseau ni copie : rien à faire
 
   const demande = req.headers.get('range');
   const type = plein.headers.get('Content-Type') || 'application/octet-stream';
