@@ -142,6 +142,24 @@ window.CONTENU = {
   ],
   "actualites": [
     {
+      "titre": "Hommage à Serigne Abdou Cissé, serviteur de la santé et de la voie mouride",
+      "date": "2026-11-20",
+      "resume": "Le directeur de l'hôpital d'Ourossogui a été inhumé à Touba, dans une grande émotion.",
+      "contenu": "Le vendredi 20 novembre 2026, la ville sainte de Touba a vécu une journée de profonde émotion et de recueillement.\n\nSerigne Abdou Cissé, directeur de l'hôpital d'Ourossogui, est décédé. La prière mortuaire a été dirigée par son frère, sur instruction du Khalife général, Serigne Mountakha Mbacké.\n\nSelon une source, le Khalife a attribué deux terrains à Touba à la famille.\n\nQue Dieu accorde à Serigne Abdou Cissé Sa miséricorde."
+    },
+    {
+      "titre": "Le Khalife général reçoit une délégation des Nations unies",
+      "date": "2026-11-30",
+      "resume": "Paix, cohésion sociale et développement au cœur des échanges à Touba.",
+      "contenu": "Le lundi 30 novembre 2026, le Khalife général des mourides, Serigne Mountakha Mbacké, a reçu à Touba une délégation du Système des Nations unies, conduite par Aminata Maïga.\n\nLa délégation a d'abord visité le complexe éducatif Cheikh Ahmadoul Khadim pour l'éducation et la formation (CCAK).\n\nLes échanges ont porté sur la paix, la cohésion sociale et le développement humain."
+    },
+    {
+      "titre": "Préparatifs du Magal de Kazu Rajab 2027",
+      "date": "2026-11-10",
+      "resume": "Le comité d'organisation s'est réuni. La sécurité à Touba est au centre des préoccupations.",
+      "contenu": "Le premier comité préparatoire du Magal de Kazu Rajab 2027 s'est tenu le mardi 10 novembre 2026, sous la présidence du sous-préfet de Ndame.\n\nLe Magal est prévu pour janvier 2027. Il commémore la naissance de Serigne Fallou Mbacké, deuxième khalife général de la confrérie mouride.\n\nLe comité a signalé une hausse de l'insécurité à Touba ces derniers jours. Les autorités se sont engagées à renforcer la sécurité, et d'autres services de l'État ont promis leur appui."
+    },
+    {
       "titre": "Bienvenue sur l'application de la communauté",
       "date": "2026-07-25",
       "auteur": "L'équipe",
