@@ -21,3 +21,7 @@ desktop.ini
 # Version publique reconstruite a chaque publication
 dist/
 
+
+# Copies compressees a comparer : pas encore publiees
+medias/audios-96k/
+
