@@ -479,3 +479,18 @@ body.avec-lecteur { padding-bottom: calc(var(--tabbar-h) + 175px + env(safe-area
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Fenêtre « Installer l'application » */
+.voile {
+  position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, .6);
+  display: grid; place-items: center; padding: 16px;
+}
+.fenetre {
+  background: var(--surface); color: var(--texte); border-radius: 18px;
+  padding: 22px; max-width: 420px; width: 100%; box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+}
+.fenetre h2 { font-family: var(--police-titre); font-size: 1.25rem; margin: 0 0 10px; }
+.fenetre ol { padding-left: 1.3em; margin: 0 0 14px; }
+.fenetre li { margin-bottom: 6px; }
+.fenetre__videos { margin: 0 0 16px; line-height: 1.9; }
+.fenetre__videos a { color: var(--or-500); font-weight: 700; }

@@ -374,6 +374,7 @@ const pages = {
       <div class="hero__actions">
         <a class="btn btn--gold" href="#/videos">Voir les vidéos</a>
         <a class="btn btn--ligne" href="#/musiques">Écouter les khassaïdes</a>
+        ${estInstallee() ? '' : '<button class="btn btn--gold" id="btn-installer" type="button">Télécharger l\'application</button>'}
       </div>
     </section>
 
@@ -992,6 +993,82 @@ async function garderSiPasDeja(fichier) {
     enCoursDeGarde.delete(url);
   }
 }
+
+/* ------------------------------------------------------------
+   Télécharger / installer l'application
+   Android (Chrome) propose l'installation directement. iPhone ne le
+   permet pas : on montre alors les étapes et les vidéos.
+   ------------------------------------------------------------ */
+
+let invitationInstaller = null;
+
+function estInstallee() {
+  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function estIphone() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent);
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  invitationInstaller = e;
+});
+
+window.addEventListener('appinstalled', () => {
+  invitationInstaller = null;
+  document.getElementById('btn-installer')?.remove();
+});
+
+const ETAPES_INSTALLER = {
+  iphone: [
+    'Ouvre Safari, le navigateur bleu.',
+    'Va sur faalageun.com.',
+    'Appuie sur Partager, le carré avec une flèche.',
+    "Choisis « Sur l'écran d'accueil ».",
+    'Appuie sur « Ajouter » en haut à droite.'
+  ],
+  android: [
+    'Ouvre Chrome et va sur faalageun.com.',
+    'Appuie sur les trois petits points, en haut à droite.',
+    "Choisis « Installer l'application ».",
+    'Appuie sur « Installer ».'
+  ]
+};
+
+function ouvrirInstallation() {
+  if (invitationInstaller) {
+    invitationInstaller.prompt();
+    invitationInstaller.userChoice.finally(() => { invitationInstaller = null; });
+    return;
+  }
+
+  const cle = estIphone() ? 'iphone' : 'android';
+  const autre = cle === 'iphone' ? 'android' : 'iphone';
+  const nom = { iphone: 'iPhone', android: 'Android' };
+  const etapes = ETAPES_INSTALLER[cle].map(t => `<li>${esc(t)}</li>`).join('');
+
+  const voile = document.createElement('div');
+  voile.className = 'voile';
+  voile.innerHTML = `<div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="fenetre-titre">
+      <h2 id="fenetre-titre">Installer sur ${nom[cle]}</h2>
+      <ol>${etapes}</ol>
+      <p class="fenetre__videos">
+        <a href="medias/videos/installer-${cle}.mp4" download>Télécharger la vidéo ${nom[cle]}</a><br>
+        <a href="medias/videos/installer-${autre}.mp4" download>Télécharger la vidéo ${nom[autre]}</a>
+      </p>
+      <button class="btn btn--gold" id="fermer-installation" type="button">Fermer</button>
+    </div>`;
+  document.body.appendChild(voile);
+  voile.addEventListener('click', e => {
+    if (e.target === voile || e.target.id === 'fermer-installation') voile.remove();
+  });
+  voile.querySelector('#fermer-installation').focus();
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('#btn-installer')) ouvrirInstallation();
+});
 
 if (chargerDonnees()) {
   afficher();
