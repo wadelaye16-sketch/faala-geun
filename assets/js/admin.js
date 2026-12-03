@@ -126,12 +126,21 @@ const SECTIONS = {
     titre: 'Événements',
     sousTitre: 'Magal, gamous, ziars et rencontres.',
     singulier: 'un événement',
+    vignette: 'photo',
     champs: [
       { cle: 'titre', label: 'Titre', type: 'texte', requis: true },
-      { cle: 'date', label: 'Date', type: 'date', requis: true },
-      { cle: 'heure', label: 'Heure', type: 'texte', aide: 'Ex. : 18h00 — ou « Toute la journée »' },
+      { cle: 'date', label: 'Date', type: 'date',
+        aide: 'Laisse vide si la date n\'est pas encore connue.' },
+      { cle: 'heure', label: 'Heure', type: 'texte',
+        aide: 'Ex. : 18h00 — ou « Toute la journée » — ou « Janvier 2027, date à confirmer »' },
       { cle: 'lieu', label: 'Lieu', type: 'texte' },
-      { cle: 'description', label: 'Description', type: 'zone' }
+      { cle: 'description', label: 'Description', type: 'zone' },
+      { cle: 'personne', label: 'Personne concernée', type: 'texte',
+        aide: 'Facultatif. Ex. : Cheikh Ahmadou Bamba.' },
+      { cle: 'photo', label: 'Photo de la personne', type: 'media', accept: 'image/*',
+        dossier: 'medias/images', aide: 'Facultatif. Une photo de la personne concernée.' },
+      { cle: 'contexte', label: 'Contexte historique', type: 'zone',
+        aide: 'Facultatif. Caché derrière « Contexte historique ». Laisse une ligne vide pour séparer les paragraphes.' }
     ]
   },
 

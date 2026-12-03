@@ -203,6 +203,16 @@ function carteEvent(e) {
     rebours = jours === 0 ? "Aujourd'hui !" : jours === 1 ? 'Demain' : `Dans ${jours} jours`;
   }
 
+  const photo = e.photo
+    ? `<img class="event__photo" src="${esc(e.photo)}" alt="${esc(e.personne || e.titre)}" loading="lazy">`
+    : '';
+  const personne = e.personne
+    ? `<p class="event__personne">Personne concernée : ${esc(e.personne)}</p>` : '';
+  const contexte = e.contexte
+    ? `<details class="event__contexte"><summary>Contexte historique</summary>${
+        e.contexte.split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p>${esc(p.trim())}</p>`).join('')}</details>`
+    : '';
+
   return `
   <article class="event ${passe ? 'passe' : ''}">
     <div class="event__date">
@@ -215,6 +225,9 @@ function carteEvent(e) {
         <svg viewBox="0 0 24 24"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
         ${esc(e.lieu)}${e.heure ? ` · ${esc(e.heure)}` : ''}</span>` : ''}
       ${e.description ? `<p>${esc(e.description)}</p>` : ''}
+      ${photo}
+      ${personne}
+      ${contexte}
       ${rebours ? `<span class="compte-rebours">${esc(rebours)}</span>` : ''}
     </div>
   </article>`;
@@ -452,9 +465,10 @@ const pages = {
   evenements() {
     const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0);
     const tous = DATA.evenements.filter(e => correspond(e, recherche));
-    const avenir = tous.filter(e => { const d = versDate(e.date); return d && d >= aujourdhui; })
-                       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    const passes = tous.filter(e => { const d = versDate(e.date); return !d || d < aujourdhui; })
+    // Sans date (à confirmer) : considéré à venir, classé après les dates connues.
+    const avenir = tous.filter(e => { const d = versDate(e.date); return !d || d >= aujourdhui; })
+                       .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const passes = tous.filter(e => { const d = versDate(e.date); return d && d < aujourdhui; })
                        .sort(parDateDesc);
 
     return `
