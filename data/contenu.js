@@ -167,5 +167,10 @@ window.CONTENU = {
       "contenu": "Tu peux désormais retrouver tout le contenu de la communauté depuis ton téléphone.\n\nSur Android, appuie sur le bouton « Installer » ; sur iPhone, utilise Partager puis « Sur l'écran d'accueil ». L'application s'ouvrira comme une vraie application.\n\nLe contenu arrive progressivement. Pour proposer une vidéo, un enregistrement ou une annonce.",
       "image": "medias/images/img_3645.png"
     }
-  ]
+  ],
+  "direct": {
+    "titre": "Direct",
+    "texte": "Suis le direct de la communauté.",
+    "lien": ""
+  }
 };

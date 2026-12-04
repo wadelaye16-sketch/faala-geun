@@ -165,7 +165,7 @@ const SECTIONS = {
    État
    ------------------------------------------------------------ */
 
-const VIDE = { site: {}, textes: {}, videos: [], audios: [], boutique: [], evenements: [], actualites: [] };
+const VIDE = { site: {}, textes: {}, videos: [], audios: [], boutique: [], evenements: [], actualites: [], direct: { titre: 'Direct', texte: '', lien: '' } };
 
 /** Copie de travail du contenu. */
 let D = fusionner(window.CONTENU);
@@ -184,6 +184,7 @@ function fusionner(brut) {
     for (const k of ['videos', 'audios', 'boutique', 'evenements', 'actualites']) {
       if (Array.isArray(brut[k])) d[k] = JSON.parse(JSON.stringify(brut[k]));
     }
+    if (brut.direct && typeof brut.direct === 'object') d.direct = { ...d.direct, ...brut.direct };
   }
   return d;
 }

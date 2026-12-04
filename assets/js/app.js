@@ -5,7 +5,7 @@
 
 'use strict';
 
-const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites'];
+const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct'];
 const MOIS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
                    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -13,7 +13,7 @@ const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
 const app = document.getElementById('app');
 
 /** Données chargées depuis data/contenu.json */
-let DATA = { site: {}, textes: {}, videos: [], audios: [], boutique: [], evenements: [], actualites: [] };
+let DATA = { site: {}, textes: {}, videos: [], audios: [], boutique: [], evenements: [], actualites: [], direct: {} };
 
 /** Filtre de catégorie actif, par page */
 const filtreActif = { videos: 'Tout', musiques: 'Tout', boutique: 'Tout' };
@@ -131,7 +131,8 @@ function chargerDonnees() {
     audios: brut.audios || [],
     boutique: brut.boutique || [],
     evenements: brut.evenements || [],
-    actualites: brut.actualites || []
+    actualites: brut.actualites || [],
+    direct: brut.direct || {}
   };
   appliquerTextesSite();
   return true;
@@ -374,6 +375,7 @@ const pages = {
       <div class="hero__actions">
         <a class="btn btn--gold" href="#/videos">Voir les vidéos</a>
         <a class="btn btn--ligne" href="#/musiques">Écouter les khassaïdes</a>
+        ${DATA.direct && DATA.direct.lien ? '<a class="btn btn--gold" href="#/direct">Voir le direct</a>' : ''}
         ${estInstallee() ? '' : '<button class="btn btn--gold" id="btn-installer" type="button">Télécharger l\'application</button>'}
       </div>
     </section>
@@ -485,6 +487,20 @@ const pages = {
     ${!tous.length ? messageVide(recherche
         ? `Aucun événement ne correspond à « ${esc(recherche)} ».`
         : 'Le calendrier sera publié prochainement.') : ''}`;
+  },
+
+  direct() {
+    const d = DATA.direct || {};
+    const integration = youtube(d.lien);
+    return `
+    ${enTete('direct', d.titre || 'Direct', d.texte || 'Suis le direct de la communauté.')}
+    ${integration
+      ? `<div class="direct">
+          <iframe src="${integration}" title="Direct" loading="lazy"
+            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen></iframe>
+        </div>`
+      : messageVide('Pas de direct pour le moment. Reviens plus tard, incha Allah.')}`;
   },
 
   actualites() {

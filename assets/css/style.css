@@ -494,3 +494,10 @@ body.avec-lecteur { padding-bottom: calc(var(--tabbar-h) + 175px + env(safe-area
 .fenetre li { margin-bottom: 6px; }
 .fenetre__videos { margin: 0 0 16px; line-height: 1.9; }
 .fenetre__videos a { color: var(--or-500); font-weight: 700; }
+
+/* Page « Direct » : lecteur 16/9 */
+.direct { margin: 0 0 24px; }
+.direct iframe {
+  width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 14px;
+  background: #000; display: block;
+}
