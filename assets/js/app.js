@@ -1039,13 +1039,13 @@ window.addEventListener('appinstalled', () => {
 const ETAPES_INSTALLER = {
   iphone: [
     'Ouvre Safari, le navigateur bleu.',
-    'Va sur faalageun.com.',
+    'Va sur wadelaye16-sketch.github.io/faala-geun.',
     'Appuie sur Partager, le carré avec une flèche.',
     "Choisis « Sur l'écran d'accueil ».",
     'Appuie sur « Ajouter » en haut à droite.'
   ],
   android: [
-    'Ouvre Chrome et va sur faalageun.com.',
+    'Ouvre Chrome et va sur wadelaye16-sketch.github.io/faala-geun.',
     'Appuie sur les trois petits points, en haut à droite.',
     "Choisis « Installer l'application ».",
     'Appuie sur « Installer ».'
