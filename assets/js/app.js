@@ -216,10 +216,12 @@ function carteEvent(e) {
 
   return `
   <article class="event ${passe ? 'passe' : ''}">
-    <div class="event__date">
-      <span class="j">${d ? d.getDate() : '?'}</span>
-      <span class="m">${d ? MOIS[d.getMonth()] : ''}</span>
-    </div>
+    ${d
+      ? `<div class="event__date">
+          <span class="j">${d.getDate()}</span>
+          <span class="m">${MOIS[d.getMonth()]} ${d.getFullYear()}</span>
+        </div>`
+      : '<div class="event__date event__date--attente">Date à confirmer</div>'}
     <div class="event__corps">
       <h3>${esc(e.titre)}</h3>
       ${e.lieu ? `<span class="event__lieu">
@@ -338,7 +340,7 @@ function carteArticle(a, i) {
 
 function messageVide(texte) {
   return `<div class="vide">
-    <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 15 5-5 4 4 3-3 4 4"/></svg>
+    <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M1 31V13C1 6 9 5 12 1c3 4 11 5 11 12v18z"/><path d="M6 31V17c0-4 4-5 6-8 2 3 6 4 6 8v14"/></svg>
     <p>${texte}</p>
   </div>`;
 }
@@ -350,6 +352,31 @@ function barreFiltres(page, liste) {
     `<button class="filtre ${filtreActif[page] === c ? 'actif' : ''}" data-filtre="${esc(c)}">${esc(c)}</button>`
   ).join('')}</div>`;
 }
+
+/* Bandeau d'accueil : le nom du site s'ouvre sur une arche, qui montre
+   la photo de couverture choisie dans l'espace de gestion. */
+const FORME_ARCHE = 'M0 100V40C0 19 20 9 30.25 0C40.5 9 60.5 19 60.5 40V100Z';
+
+function nomEnArche(site) {
+  const mots = String(site.nom || 'FAALA GEUN').trim().split(/\s+/);
+  const lignes = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+    const e = n * 13, h = n * 7;       // chaque arche est plus large et plus haute
+    return `<path style="--i:${n}" d="M${-e} 100V${40 - h * .6}C${-e} ${19 - h} ${20 - e * .33} ${9 - h} 30.25 ${-h * 1.5}C${40.5 + e * .33} ${9 - h} ${60.5 + e} ${19 - h} ${60.5 + e} ${40 - h * .6}V100"
+      vector-effect="non-scaling-stroke"/>`;
+  }).join('');
+  return `<div class="hero__nom" aria-hidden="true">
+      <span class="hero__mot">${esc(mots[0])}</span>
+      <span class="arche">
+        <svg class="arche__lignes" viewBox="0 0 60.5 100">${lignes}</svg>
+        <span class="arche__fenetre">${site.couverture ? `<img src="${esc(site.couverture)}" alt="">` : ''}</span>
+        <svg class="arche__trait" viewBox="0 0 60.5 100" preserveAspectRatio="none"><path d="${FORME_ARCHE}" vector-effect="non-scaling-stroke"/></svg>
+      </span>
+      <span class="hero__mot">${esc(mots.slice(1).join(' '))}</span>
+    </div>`;
+}
+
+/** L'arche ne s'ouvre qu'une fois, à l'arrivée — pas à chaque retour. */
+let archeOuverte = false;
 
 /* ------------------------------------------------------------
    Les pages
@@ -369,14 +396,17 @@ const pages = {
     const actus = [...DATA.actualites].sort(parDateDesc).slice(0, 2);
 
     return `
-    <section class="hero">
+    <section class="hero ${archeOuverte ? '' : 'hero--ouvre'}">
+      ${nomEnArche(s)}
+      <div class="hero__bas">
       <h1>${esc(s.titreAccueil || 'Bienvenue')}</h1>
       <p>${esc(s.texteAccueil || '')}</p>
       <div class="hero__actions">
-        <a class="btn btn--gold" href="#/videos">Voir les vidéos</a>
-        <a class="btn btn--ligne" href="#/musiques">Écouter les khassaïdes</a>
+        <a class="btn ${DATA.videos.length ? 'btn--gold' : 'btn--ligne'}" href="#/videos">Voir les vidéos</a>
+        <a class="btn ${DATA.videos.length ? 'btn--ligne' : 'btn--gold'}" href="#/musiques">Écouter les khassaïdes</a>
         ${DATA.direct && DATA.direct.lien ? '<a class="btn btn--gold" href="#/direct">Voir le direct</a>' : ''}
-        ${estInstallee() ? '' : '<button class="btn btn--gold" id="btn-installer" type="button">Télécharger l\'application</button>'}
+        ${estInstallee() ? '' : '<button class="btn btn--ligne" id="btn-installer" type="button">Télécharger l\'application</button>'}
+      </div>
       </div>
     </section>
 
@@ -568,13 +598,7 @@ function afficher() {
   // Une recherche en cours remplace la page par les résultats globaux.
   app.innerHTML = recherche ? pages.resultats() : pages[route]();
 
-  // Photo de couverture du bandeau d'accueil, si elle est renseignée.
-  const bandeau = app.querySelector('.hero');
-  if (bandeau && DATA.site.couverture) {
-    bandeau.classList.add('hero--photo');
-    bandeau.style.backgroundImage =
-      `linear-gradient(rgba(6,52,38,.72), rgba(6,52,38,.92)), url("${DATA.site.couverture}")`;
-  }
+  archeOuverte = true;
 
   document.querySelectorAll('[data-route]').forEach(a =>
     a.classList.toggle('actif', !recherche && a.dataset.route === route));
@@ -632,7 +656,7 @@ function jouerPiste(i) {
   document.body.classList.add('avec-lecteur');
   document.getElementById('player-title').textContent = a.titre || '';
   document.getElementById('player-artist').textContent = a.artiste || a.categorie || '';
-  document.getElementById('player-cover').src = a.affiche || 'assets/icons/icon.svg';
+  document.getElementById('player-cover').src = a.affiche || 'assets/logo/logo-sur-vert.svg';
 
   annoncerAuTelephone(a);
   majPistes();
@@ -932,7 +956,7 @@ champRecherche.addEventListener('input', () => {
 function appliquerTheme(t) {
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]')
-    .setAttribute('content', t === 'sombre' ? '#0C1310' : '#0B4D3B');
+    .setAttribute('content', '#0B4D3B');
   try { localStorage.setItem('theme', t); } catch {}
 }
 

@@ -28,14 +28,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FAALA GEUN">
+  <link rel="preload" href="assets/fonts/outfit-bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
+<!-- Forme de l'arche, utilisée pour découper la photo d'accueil -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <clipPath id="forme-arche" clipPathUnits="objectBoundingBox">
+    <path d="M0 1V.4C0 .19 .33 .09 .5 0C.67 .09 1 .19 1 .4V1Z"/>
+  </clipPath>
+</svg>
+
 <header class="topbar">
   <div class="topbar__inner">
     <a class="brand" href="#/accueil">
-      <img class="brand__logo" src="assets/icons/icon.svg" alt="">
+      <img class="brand__logo" src="assets/logo/logo-sur-vert.svg" alt="">
       <span class="brand__text">
         <strong data-bind="site.nom">FAALA GEUN</strong>
         <small data-bind="site.slogan">Communauté Mouride</small>
@@ -83,8 +91,9 @@
 </main>
 
 <footer class="footer">
-  <p><span data-bind="site.nom">FAALA GEUN</span> — <span data-bind="site.pied">Serigne Touba, Diaraaf</span></p>
-  <p class="footer__small">Application communautaire · <span id="year"></span></p>
+  <img class="footer__logo" src="assets/logo/logo-sur-vert.svg" alt="">
+  <p class="footer__pied" data-bind="site.pied">Serigne Touba, Dieredieuf</p>
+  <p class="footer__small"><span data-bind="site.nom">FAALA GEUN</span> · Application communautaire · <span id="year"></span></p>
 </footer>
 
 <!-- Lecteur audio persistant -->
