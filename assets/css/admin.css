@@ -3,10 +3,10 @@
    ============================================================ */
 
 :root {
-  --vert-900: #063426;
-  --vert-800: #0B4D3B;
-  --vert-700: #106B52;
-  --vert-100: #E3F0EA;
+  --vert-900: #0D0B09;
+  --vert-800: #17130F;
+  --vert-700: #5A4420;
+  --vert-100: #F1E7D6;
   --or-600: #B8860B;
   --or-500: #D4A017;
   --or-300: #F0CE6A;
@@ -19,7 +19,7 @@
   --texte-doux: #5E6B66;
   --rouge: #B3261E;
 
-  --ombre: 0 1px 2px rgba(6,52,38,.06), 0 8px 24px rgba(6,52,38,.08);
+  --ombre: 0 1px 2px rgba(28,23,18,.06), 0 8px 24px rgba(28,23,18,.08);
   --r: 14px;
   --r-sm: 9px;
   --police: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
@@ -49,7 +49,7 @@ img { max-width: 100%; display: block; }
   flex-wrap: wrap;
   background: var(--vert-800); color: #fff;
   padding: 12px 18px;
-  box-shadow: 0 2px 14px rgba(6,52,38,.25);
+  box-shadow: 0 2px 14px rgba(28,23,18,.25);
 }
 .tete__gauche { display: flex; align-items: center; gap: 11px; }
 .tete__gauche strong { display: block; font-family: var(--police-titre); font-size: 1.06rem; }
@@ -190,12 +190,12 @@ input:focus, textarea:focus, select:focus { border-color: var(--vert-700); outli
 /* ---------------- Fenêtre modale ---------------- */
 
 .fenetre { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; }
-.fenetre__fond { position: absolute; inset: 0; background: rgba(4,26,19,.72); }
+.fenetre__fond { position: absolute; inset: 0; background: rgba(13,11,9,.72); }
 .fenetre__boite {
   position: relative; width: min(620px, 100%); max-height: 90vh;
   display: flex; flex-direction: column;
   background: var(--surface); border-radius: var(--r);
-  box-shadow: 0 14px 50px rgba(6,52,38,.34);
+  box-shadow: 0 14px 50px rgba(28,23,18,.34);
 }
 .fenetre__tete {
   display: flex; align-items: center; justify-content: space-between;
@@ -215,7 +215,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--vert-700); outli
   z-index: 90; max-width: min(520px, 92vw);
   background: var(--vert-800); color: #fff;
   padding: 13px 20px; border-radius: 999px; font-size: .9rem; font-weight: 600;
-  box-shadow: 0 10px 34px rgba(6,52,38,.35);
+  box-shadow: 0 10px 34px rgba(28,23,18,.35);
   text-align: center;
 }
 .message--erreur { background: var(--rouge); }

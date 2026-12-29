@@ -161,7 +161,7 @@ const serveur = http.createServer(async (req, rep) => {
         rep.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
         return rep.end(`<!doctype html><meta charset="utf-8">
           <div style="font-family:system-ui;max-width:520px;margin:60px auto;padding:28px;
-                      background:#0B4D3B;color:#fff;border-radius:16px;text-align:center">
+                      background:#17130F;color:#fff;border-radius:16px;text-align:center">
             <h1 style="font-family:Georgia,serif">Code d'accès requis</h1>
             <p>Ouvre l'espace de gestion avec le lien complet affiché dans
                la fenêtre noire de <strong>GESTION-TELEPHONE.bat</strong> sur ton ordinateur.</p>

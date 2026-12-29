@@ -182,7 +182,7 @@ function lignePiste(a, i) {
   return `
   <div class="piste-ligne">
   <button class="piste ${lecteur.index === i ? 'joue' : ''}" data-piste="${i}">
-    <span class="piste__num">${surYoutube ? '▶' : enCours ? '♪' : i + 1}</span>
+    <span class="piste__num">${surYoutube ? '▶' : enCours ? EGALISEUR : LECTURE}</span>
     ${cover}
     <span class="piste__txt">
       <strong>${esc(a.titre)}</strong>
@@ -353,30 +353,35 @@ function barreFiltres(page, liste) {
   ).join('')}</div>`;
 }
 
-/* Bandeau d'accueil : le nom du site s'ouvre sur une arche, qui montre
-   la photo de couverture choisie dans l'espace de gestion. */
-const FORME_ARCHE = 'M0 100V40C0 19 20 9 30.25 0C40.5 9 60.5 19 60.5 40V100Z';
+/* Trois barres animées, à la place du bouton lecture du morceau en cours. */
+const EGALISEUR = '<span class="egal" aria-hidden="true"><i></i><i></i><i></i></span>';
 
-function nomEnArche(site) {
-  const mots = String(site.nom || 'FAALA GEUN').trim().split(/\s+/);
-  const lignes = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
-    const e = n * 13, h = n * 7;       // chaque arche est plus large et plus haute
-    return `<path style="--i:${n}" d="M${-e} 100V${40 - h * .6}C${-e} ${19 - h} ${20 - e * .33} ${9 - h} 30.25 ${-h * 1.5}C${40.5 + e * .33} ${9 - h} ${60.5 + e} ${19 - h} ${60.5 + e} ${40 - h * .6}V100"
-      vector-effect="non-scaling-stroke"/>`;
-  }).join('');
-  return `<div class="hero__nom" aria-hidden="true">
-      <span class="hero__mot">${esc(mots[0])}</span>
-      <span class="arche">
-        <svg class="arche__lignes" viewBox="0 0 60.5 100">${lignes}</svg>
-        <span class="arche__fenetre">${site.couverture ? `<img src="${esc(site.couverture)}" alt="">` : ''}</span>
-        <svg class="arche__trait" viewBox="0 0 60.5 100" preserveAspectRatio="none"><path d="${FORME_ARCHE}" vector-effect="non-scaling-stroke"/></svg>
-      </span>
-      <span class="hero__mot">${esc(mots.slice(1).join(' '))}</span>
+const LECTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5l14 8.5-14 8.5z"/></svg>';
+
+/* Portrait d'accueil : la photo de couverture choisie dans l'espace de
+   gestion, avec les cinq barres du logo qui dansent sur son bord. */
+function portrait(site) {
+  if (!site.couverture) return '';
+  const barres = [[.55, .8], [.82, .6], [1, .95], [.82, .7], [.55, .52]]
+    .map(([h, d]) => `<i style="--h:${h};--d:${d}s"></i>`).join('');
+  return `<div class="portrait" aria-hidden="true">
+      <div class="portrait__cadre"><div class="portrait__photo"><img src="${esc(site.couverture)}" alt=""></div></div>
+      <div class="voix">${barres}</div>
     </div>`;
 }
 
-/** L'arche ne s'ouvre qu'une fois, à l'arrivée — pas à chaque retour. */
-let archeOuverte = false;
+/** Découpe le titre en mots, pour qu'ils se lèvent l'un après l'autre.
+    Ceux du nom du site s'allument d'or de temps en temps. */
+function enMots(texte, nom) {
+  const duNom = String(nom || '').toLowerCase().split(/\s+/);
+  return String(texte).trim().split(/\s+/).map((m, n) =>
+    `<span ${duNom.includes(m.toLowerCase()) ? 'class="nom" ' : ''}style="--n:${n}">${esc(m)}</span>`).join(' ')
+    // Le nom reste entier : jamais coupé entre deux lignes.
+    .replace(/<span class="nom".*<\/span>/, nomEntier => `<b class="hero__nom">${nomEntier}</b>`);
+}
+
+/** L'accueil ne s'anime en entier qu'une fois, à l'arrivée — pas à chaque retour. */
+let accueilVu = false;
 
 /* ------------------------------------------------------------
    Les pages
@@ -396,17 +401,15 @@ const pages = {
     const actus = [...DATA.actualites].sort(parDateDesc).slice(0, 2);
 
     return `
-    <section class="hero ${archeOuverte ? '' : 'hero--ouvre'}">
-      ${nomEnArche(s)}
-      <div class="hero__bas">
-      <h1>${esc(s.titreAccueil || 'Bienvenue')}</h1>
-      <p>${esc(s.texteAccueil || '')}</p>
+    <section class="hero ${accueilVu ? '' : 'hero--ouvre'}">
+      <h1>${enMots(s.titreAccueil || 'Bienvenue', s.nom)}</h1>
+      ${portrait(s)}
+      ${s.texteAccueil ? `<p>${esc(s.texteAccueil)}</p>` : ''}
       <div class="hero__actions">
         <a class="btn ${DATA.videos.length ? 'btn--gold' : 'btn--ligne'}" href="#/videos">Voir les vidéos</a>
         <a class="btn ${DATA.videos.length ? 'btn--ligne' : 'btn--gold'}" href="#/musiques">Écouter les khassaïdes</a>
         ${DATA.direct && DATA.direct.lien ? '<a class="btn btn--gold" href="#/direct">Voir le direct</a>' : ''}
         ${estInstallee() ? '' : '<button class="btn btn--ligne" id="btn-installer" type="button">Télécharger l\'application</button>'}
-      </div>
       </div>
     </section>
 
@@ -417,7 +420,7 @@ const pages = {
 
     ${audios.length ? `<section class="section">
       <div class="section__tete"><h2>À écouter</h2><a href="#/musiques">Tout voir →</a></div>
-      ${audios.map((a) => lignePiste(a, DATA.audios.indexOf(a))).join('')}
+      <div class="rail">${audios.map((a) => lignePiste(a, DATA.audios.indexOf(a))).join('')}</div>
     </section>` : ''}
 
     ${prochains.length ? `<section class="section">
@@ -427,7 +430,7 @@ const pages = {
 
     ${actus.length ? `<section class="section">
       <div class="section__tete"><h2>Actualités</h2><a href="#/actualites">Tout voir →</a></div>
-      ${actus.map((n) => carteActu(n, DATA.actualites.indexOf(n))).join('')}
+      <div class="actus">${actus.map((n) => carteActu(n, DATA.actualites.indexOf(n))).join('')}</div>
     </section>` : ''}
 
     ${!videos.length && !audios.length && !prochains.length && !actus.length
@@ -542,7 +545,7 @@ const pages = {
     return `
     ${enTete('actualites', 'Actualités', 'Annonces et nouvelles de la communauté.')}
     ${liste.length
-      ? liste.map(({ n, i }) => carteActu(n, i)).join('')
+      ? `<div class="actus">${liste.map(({ n, i }) => carteActu(n, i)).join('')}</div>`
       : messageVide('Aucune actualité pour le moment.')}`;
   },
 
@@ -567,7 +570,7 @@ const pages = {
 
     ${audios.length ? `<section class="section">
       <div class="section__tete"><h2>Musiques</h2></div>
-      ${audios.map(({ a, i }) => lignePiste(a, i)).join('')}
+      <div class="liste-pistes">${audios.map(({ a, i }) => lignePiste(a, i)).join('')}</div>
     </section>` : ''}
 
     ${events.length ? `<section class="section">
@@ -577,7 +580,7 @@ const pages = {
 
     ${actus.length ? `<section class="section">
       <div class="section__tete"><h2>Actualités</h2></div>
-      ${actus.map(({ n, i }) => carteActu(n, i)).join('')}
+      <div class="actus">${actus.map(({ n, i }) => carteActu(n, i)).join('')}</div>
     </section>` : ''}
 
     ${!total ? messageVide(`Rien trouvé pour « ${esc(recherche)} ».<br>Essaie un autre mot.`) : ''}`;
@@ -593,12 +596,53 @@ function routeCourante() {
   return ROUTES.includes(r) ? r : 'accueil';
 }
 
+/* Mouvement des pages : le titre se lève, puis chaque élément arrive quand
+   il entre à l'écran. Rien n'est caché si le navigateur ne sait pas le
+   faire, ou si la personne a demandé moins d'animations. */
+const animable = 'IntersectionObserver' in window && 'animate' in Element.prototype
+  && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SORTIE = 'cubic-bezier(.22, 1, .36, 1)';
+
+function apparait(el, delai) {
+  el.style.opacity = '';
+  el.animate([{ opacity: 0, transform: 'translateY(46px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+    { duration: 850, delay: delai, easing: SORTIE, fill: 'backwards' });
+}
+
+const guetteur = animable && new IntersectionObserver(entrees => {
+  entrees.filter(e => e.isIntersecting).forEach((e, n) => {
+    guetteur.unobserve(e.target);
+    apparait(e.target, Math.min(n, 7) * 95);
+  });
+}, { rootMargin: '0px 0px -6% 0px' });
+
+const veilleuse = animable && new IntersectionObserver(([e]) =>
+  e.target.classList.toggle('hero--pause', !e.isIntersecting));
+
+function animerPage() {
+  if (!animable) return;
+  app.querySelectorAll('.page-tete > *').forEach((el, n) => apparait(el, n * 90));
+  app.querySelectorAll('.section__tete, .piste-ligne, .event, .actu, .carte').forEach(el => {
+    el.style.opacity = '0';
+    guetteur.observe(el);
+  });
+}
+
+let derniereRoute = null;
+
 function afficher() {
   const route = routeCourante();
+  if (animable) { guetteur.disconnect(); veilleuse.disconnect(); }
   // Une recherche en cours remplace la page par les résultats globaux.
   app.innerHTML = recherche ? pages.resultats() : pages[route]();
 
-  archeOuverte = true;
+  accueilVu = true;
+
+  // Un filtre ou une recherche ne rejoue pas l'arrivée de la page.
+  if (!recherche && route !== derniereRoute) animerPage();
+  derniereRoute = recherche ? null : route;
+  const hero = app.querySelector('.hero');
+  if (hero && animable) veilleuse.observe(hero);
 
   document.querySelectorAll('[data-route]').forEach(a =>
     a.classList.toggle('actif', !recherche && a.dataset.route === route));
@@ -737,8 +781,8 @@ function majPistes() {
     // Le triangle des pistes YouTube doit survivre au rafraîchissement,
     // sinon le repère posé à l'affichage disparaît aussitôt.
     if (num) {
-      num.textContent = youtube(DATA.audios[i]?.fichier) ? '▶'
-                      : (actif && !audio.paused) ? '♪' : i + 1;
+      num.innerHTML = youtube(DATA.audios[i]?.fichier) ? '▶'
+                      : (actif && !audio.paused) ? EGALISEUR : LECTURE;
     }
   });
 }
@@ -956,16 +1000,15 @@ champRecherche.addEventListener('input', () => {
 function appliquerTheme(t) {
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]')
-    .setAttribute('content', '#0B4D3B');
-  try { localStorage.setItem('theme', t); } catch {}
+    .setAttribute('content', t === 'sombre' ? '#0B0907' : '#FFFFFF');
+  try { localStorage.setItem('theme-choisi', t); } catch {}
 }
 
-appliquerTheme(
-  (() => {
-    try { return localStorage.getItem('theme'); } catch { return null; }
-  })() ||
-  (matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair')
-);
+/* Le site est noir et or pour tout le monde ; la version blanche reste un
+   choix, avec le bouton en forme de lune. */
+appliquerTheme((() => {
+  try { return localStorage.getItem('theme-choisi'); } catch { return null; }
+})() || 'sombre');
 
 document.getElementById('btn-theme').onclick = () =>
   appliquerTheme(document.documentElement.dataset.theme === 'sombre' ? 'clair' : 'sombre');

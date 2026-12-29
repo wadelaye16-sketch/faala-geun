@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
   <defs>
     <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#063426"/>
-      <stop offset="1" stop-color="#0F5E48"/>
+      <stop offset="0" stop-color="#0D0B09"/>
+      <stop offset="1" stop-color="#3A2F22"/>
     </linearGradient>
   </defs>
   <rect width="640" height="360" fill="url(#g3)"/>
@@ -11,7 +11,7 @@
     <path d="M320 96c14 0 26 11 26 25s-12 25-26 25-26-11-26-25 12-25 26-25z" fill-opacity=".35"/>
     <path d="M320 60v14M320 172v14M282 123h-14M372 123h14"/>
   </g>
-  <path d="M232 268c0-48 39-88 88-88s88 40 88 88z" fill="#0B4D3B" stroke="#D4A017" stroke-width="3" stroke-opacity=".8"/>
+  <path d="M232 268c0-48 39-88 88-88s88 40 88 88z" fill="#17130F" stroke="#D4A017" stroke-width="3" stroke-opacity=".8"/>
   <g stroke="#F0CE6A" stroke-opacity=".5" stroke-width="2" fill="none">
     <path d="M262 268v-40M320 268v-54M378 268v-40"/>
   </g>
