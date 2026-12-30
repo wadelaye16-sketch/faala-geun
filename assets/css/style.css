@@ -145,6 +145,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; padding: 24px; border-radius: 24px; background: var(--creux); }
 .invite h2 { font-family: var(--titre); font-weight: 600; font-size: 1.45rem; word-spacing: .1em; }
 .invite p { margin: 6px 0 0; color: var(--texte-doux); }
+.parole__souci { margin: 12px 0 0; font-size: .95rem; color: var(--texte-doux); overflow-wrap: anywhere; }
 .app > .parole__affiche { display: block; width: min(460px, 100% - 2 * var(--marge)); height: auto; border-radius: 24px; }
 .parole__reglage { margin-top: 22px; text-align: center; }
 

@@ -851,7 +851,7 @@ document.getElementById('player-prev').onclick = () =>
 
 /** Petite bulle de confirmation, le temps de comprendre ce qu'on a activé. */
 let minuteurBulle;
-function messageBref(texte) {
+function messageBref(texte, duree = 2200) {
   let bulle = document.getElementById('bulle');
   if (!bulle) {
     bulle = document.createElement('div');
@@ -863,7 +863,7 @@ function messageBref(texte) {
   bulle.textContent = texte;
   bulle.hidden = false;
   clearTimeout(minuteurBulle);
-  minuteurBulle = setTimeout(() => { bulle.hidden = true; }, 2200);
+  minuteurBulle = setTimeout(() => { bulle.hidden = true; }, duree);
 }
 
 const btnAleatoire = document.getElementById('player-aleatoire');
@@ -1175,6 +1175,8 @@ const CLE_NOTIFS = 'BBYDcgJbZns3FoSBM7vQcODjzO0Cc-1SBprO0NEfJiYUz5BHQEH6L8Ia-7GW
 
 let PAROLES = null;
 let notifActive = false;
+let notifEnCours = null;      // une seule inscription à la fois
+let notifSouci = '';          // ce qui a bloqué, montré sous le bouton
 
 /** La même règle existe dans sw.js : les deux doivent donner la même parole. */
 function paroleDuJour() {
@@ -1190,8 +1192,10 @@ function notifsPossibles() {
 /** Sur iPhone, seule l'application installée peut recevoir des notifications. */
 function boutonParole() {
   if (!SERVICE_NOTIFS) return '';
+  if (notifEnCours) return '<button class="btn btn--ligne" id="btn-parole" type="button" disabled>Activation en cours…</button>';
   if (notifActive) return '<button class="btn btn--ligne" id="btn-parole" type="button">Arrêter la notification du matin</button>';
-  if (notifsPossibles()) return '<button class="btn btn--gold" id="btn-parole" type="button">Recevoir chaque matin</button>';
+  if (notifsPossibles()) return `<button class="btn btn--gold" id="btn-parole" type="button">${notifSouci ? 'Réessayer' : 'Recevoir chaque matin'}</button>
+    ${notifSouci ? `<p class="parole__souci" role="alert">L'activation n'a pas abouti. Vérifie ta connexion et réessaie.<br><small>${esc(notifSouci)}</small></p>` : ''}`;
   return estIphone() && !estInstallee()
     ? '<button class="btn btn--gold" id="btn-parole" type="button">Installer pour la recevoir</button>' : '';
 }
@@ -1200,78 +1204,113 @@ function invitationParole() {
   const bouton = notifActive ? '' : boutonParole();
   return bouton && `<section class="section invite">
       <div><h2>Une parole chaque matin</h2><p>Reçois une parole de Mame Cheikh Ibra Fall sur ton téléphone.</p></div>
-      ${bouton}
+      <div class="invite__bouton">${bouton}</div>
     </section>`;
 }
 
 async function direAuService(chemin, adresse) {
   const r = await fetch(SERVICE_NOTIFS + chemin, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adresse })
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adresse }),
+    signal: AbortSignal.timeout?.(12000)
   });
   if (!r.ok) throw new Error('service ' + r.status);
 }
 
-async function sAbonner() {
-  const sw = await navigator.serviceWorker.ready;
+const patienter = ms => new Promise(r => setTimeout(r, ms));
+
+/** Le service worker, une fois vraiment en marche (il peut être en train de se mettre à jour). */
+async function moteur() {
+  await navigator.serviceWorker.register('sw.js');
+  const sw = await Promise.race([navigator.serviceWorker.ready, patienter(15000)]);
+  if (!sw || !sw.active) throw new Error('application pas prête');
+  return sw;
+}
+
+async function essayerAbonnement() {
+  const sw = await moteur();
   const cle = Uint8Array.from(atob(CLE_NOTIFS.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   const abo = await sw.pushManager.getSubscription()
     || await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle });
   await direAuService('/abonner', abo.endpoint);
   localStorage.setItem('parole-notif', abo.endpoint);
-  notifActive = true;
+}
+
+/** Inscrit le téléphone, en réessayant : réseau faible ou mise à jour en cours. */
+function sAbonner() {
+  notifEnCours ||= (async () => {
+    notifSouci = '';
+    for (const attente of [0, 2000, 5000]) {
+      await patienter(attente);
+      try { await essayerAbonnement(); notifActive = true; break; }
+      catch (e) { console.warn('Notification :', e); notifSouci = `${e.name} : ${e.message}`; }
+    }
+    if (notifActive) notifSouci = '';
+    notifEnCours = null;
+    rafraichirParole();
+    return notifActive;
+  })();
+  rafraichirParole();
+  return notifEnCours;
 }
 
 async function changerNotif() {
   if (!notifsPossibles()) return ouvrirInstallation();
-  try {
-    if (notifActive) {
-      const abo = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if (notifActive) {
+    localStorage.setItem('parole-arret', '1');
+    try {
+      const abo = await (await moteur()).pushManager.getSubscription();
       if (abo) { await direAuService('/desabonner', abo.endpoint); await abo.unsubscribe(); }
       localStorage.removeItem('parole-notif');
       notifActive = false;
-      messageBref('Notification arrêtée');
-    } else {
-      if (await Notification.requestPermission() !== 'granted') {
-        return messageBref('Autorise les notifications dans les réglages du téléphone');
-      }
-      await sAbonner();
-      messageBref('C\'est fait : une parole chaque matin, incha Allah');
+      messageBref('Notification arrêtée', 4000);
+    } catch (e) {
+      console.warn('Notification :', e);
+      localStorage.removeItem('parole-arret');
+      messageBref('Cela n\'a pas marché. Vérifie ta connexion et réessaie.', 5000);
     }
-    rafraichirParole();
-  } catch (e) {
-    console.warn('Notification :', e);
-    messageBref('Cela n\'a pas marché. Vérifie ta connexion et réessaie.');
+    return rafraichirParole();
   }
+  if (await Notification.requestPermission() !== 'granted') {
+    return messageBref('Autorise les notifications dans les réglages du téléphone', 5000);
+  }
+  localStorage.removeItem('parole-arret');
+  if (await sAbonner()) messageBref('C\'est activé : une parole chaque matin, incha Allah', 5000);
 }
 
 /** Remet à jour le seul bouton, sans rejouer toute la page. */
 function rafraichirParole() {
   const invite = app.querySelector('.invite');
   if (invite && notifActive) invite.remove();
+  else if (invite) invite.querySelector('.invite__bouton').innerHTML = boutonParole();
   const reglage = app.querySelector('.parole__reglage');
   if (reglage) reglage.innerHTML = boutonParole();
 }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('#btn-parole');
-  if (!b) return;
-  b.disabled = true;
-  changerNotif().finally(() => { b.disabled = false; });
+  if (b && !notifEnCours) changerNotif();
 });
 
 (async () => {
   try { PAROLES = await (await fetch('data/paroles.json')).json(); } catch { /* hors ligne, première visite */ }
   if (PAROLES && routeCourante() === 'parole' && !recherche) afficher();
 
-  // Le téléphone change parfois d'adresse tout seul : on la redonne alors au service.
-  const connue = localStorage.getItem('parole-notif');
-  if (!SERVICE_NOTIFS || !connue || !notifsPossibles() || Notification.permission !== 'granted') return;
-  notifActive = true;
-  rafraichirParole();
-  try {
-    const abo = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-    if (!abo || abo.endpoint !== connue) await sAbonner();
-  } catch (e) { console.warn('Notification :', e); }
+  // Autorisation donnée mais inscription inachevée, ou adresse changée par le
+  // téléphone : on termine tout seul, à l'ouverture et au retour du réseau.
+  const terminer = async () => {
+    if (!SERVICE_NOTIFS || !notifsPossibles() || Notification.permission !== 'granted' || localStorage.getItem('parole-arret')) return;
+    const connue = localStorage.getItem('parole-notif');
+    if (connue) {
+      notifActive = true;
+      rafraichirParole();
+      const abo = await moteur().then(m => m.pushManager.getSubscription()).catch(() => undefined);
+      if (abo === undefined || abo?.endpoint === connue) return;
+      notifActive = false;
+    }
+    await sAbonner();
+  };
+  await terminer();
+  window.addEventListener('online', () => { if (!notifActive) terminer(); });
 })();
 
 if (chargerDonnees()) {
