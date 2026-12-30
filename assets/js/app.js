@@ -135,7 +135,8 @@ function chargerDonnees() {
     direct: brut.direct || {}
   };
   completerAgenda();
-  ajouterActusPresse(lireActusGardees());
+  ajouterActusPresse(lireGardees('actus-presse'));
+  ajouterVideosChaines(lireGardees('videos-chaines'));
   appliquerTextesSite();
   return true;
 }
@@ -228,8 +229,8 @@ function completerAgenda() {
    l'article. Les actualités écrites dans l'espace de gestion restent.
    ------------------------------------------------------------ */
 
-function lireActusGardees() {
-  try { return JSON.parse(localStorage.getItem('actus-presse')) || []; } catch { return []; }
+function lireGardees(cle) {
+  try { return JSON.parse(localStorage.getItem(cle)) || []; } catch { return []; }
 }
 
 function ajouterActusPresse(liste) {
@@ -238,18 +239,42 @@ function ajouterActusPresse(liste) {
   DATA.actualites = [...DATA.actualites.filter(a => !a.lien), ...valables];
 }
 
-async function chercherActusPresse() {
+/** Vidéos des chaînes suivies. Elles restent sur YouTube et sont lues par son lecteur. */
+function ajouterVideosChaines(liste) {
+  const valables = (Array.isArray(liste) ? liste : [])
+    .filter(v => v && /^[\w-]{11}$/.test(v.id) && typeof v.titre === 'string' && versDate(v.date))
+    .map(v => ({
+      titre: v.titre, date: v.date, categorie: v.chaine, automatique: true,
+      fichier: 'https://www.youtube.com/watch?v=' + v.id,
+      affiche: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`
+    }));
+  DATA.videos = [...DATA.videos.filter(v => !v.automatique), ...valables];
+}
+
+/** Va chercher les nouveautés du service : actualités et vidéos. */
+async function chercherNouveautes() {
   if (!SERVICE_NOTIFS) return;
-  try {
-    const r = await fetch(SERVICE_NOTIFS + '/actus', { signal: AbortSignal.timeout?.(12000) });
-    if (!r.ok) return;
-    const texte = await r.text();
-    if (texte === localStorage.getItem('actus-presse')) return;
-    ajouterActusPresse(JSON.parse(texte));
-    localStorage.setItem('actus-presse', texte);
-    // On ne redessine pas sous les doigts de quelqu'un qui a déjà commencé à lire.
-    if (!recherche && window.scrollY < 40 && ['accueil', 'actualites'].includes(routeCourante())) afficher();
-  } catch { /* hors ligne : les dernières actualités gardées restent affichées */ }
+  const nouveau = async (chemin, cle, ajouter) => {
+    try {
+      const r = await fetch(SERVICE_NOTIFS + chemin, { signal: AbortSignal.timeout?.(12000) });
+      if (!r.ok) return null;
+      const texte = await r.text();
+      if (texte === localStorage.getItem(cle)) return null;
+      const liste = JSON.parse(texte);
+      localStorage.setItem(cle, texte);
+      return () => ajouter(liste);
+    } catch { return null; }     // hors ligne : ce qui était gardé reste affiché
+  };
+  const ajouts = (await Promise.all([
+    nouveau('/actus', 'actus-presse', ajouterActusPresse),
+    nouveau('/videos', 'videos-chaines', ajouterVideosChaines)
+  ])).filter(Boolean);
+
+  // On ne change rien sous les doigts de quelqu'un qui a déjà commencé à lire :
+  // les nouveautés sont gardées et paraîtront à la prochaine ouverture.
+  if (!ajouts.length || recherche || window.scrollY > 40 || !modal.hidden) return;
+  ajouts.forEach(ajouter => ajouter());
+  if (['accueil', 'actualites', 'videos'].includes(routeCourante())) afficher();
 }
 
 /** Remplit les éléments marqués data-bind="site.xxx". */
@@ -1432,5 +1457,5 @@ document.addEventListener('click', e => {
 
 if (chargerDonnees()) {
   afficher();
-  chercherActusPresse();
+  chercherNouveautes();
 }
