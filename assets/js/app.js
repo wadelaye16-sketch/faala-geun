@@ -155,19 +155,37 @@ const FETES = [
   { cle: /grand magal/, nom: 'Grand Magal de Touba', jour: 18, mois: 2, lieu: 'Touba', personne: 'Cheikh Ahmadou Bamba',
     description: 'Le plus grand rassemblement mouride de l\'année, le 18 Safar.' },
   { cle: /gamou|mawlid/, nom: 'Gamou (Mawlid)', jour: 12, mois: 3,
-    description: 'Célébration de la naissance du Prophète Mohammed (paix sur lui).' }
+    description: 'Célébration de la naissance du Prophète Mohammed (paix sur lui).' },
+  { cle: /isra|miraj/, nom: 'Nuit de l\'Isra et du Miraj', jour: 26, mois: 7,
+    description: 'Le voyage nocturne et l\'ascension du Prophète Mohammed (paix sur lui), dans la nuit du 26 au 27 Rajab.' },
+  { cle: /ramadan/, nom: 'Début du Ramadan', jour: 1, mois: 9,
+    description: 'Premier jour du mois de jeûne.' },
+  { cle: /laylatou?l qadr|nuit du destin/, nom: 'Nuit de Laylatoul Qadr', jour: 26, mois: 9,
+    description: 'La Nuit du Destin, souvent célébrée dans la nuit du 26 au 27 Ramadan.' },
+  { cle: /korite|fitr/, nom: 'Korité (Aïd al-Fitr)', jour: 1, mois: 10,
+    description: 'Fête de la fin du Ramadan, le premier jour du mois de Chawwal.' },
+  { cle: /arafa/, nom: 'Jour de Arafat', jour: 9, mois: 12,
+    description: 'Grand jour du pèlerinage à La Mecque, la veille de la Tabaski.' },
+  { cle: /tabaski|adha/, nom: 'Tabaski (Aïd al-Adha)', jour: 10, mois: 12,
+    description: 'Fête du sacrifice, le dixième jour du mois de Dhoul Hijja.' },
+  { cle: /nouvel an musulman/, nom: 'Nouvel an musulman', jour: 1, mois: 1,
+    description: 'Premier jour de Mouharram, le premier mois de l\'année musulmane.' },
+  { cle: /tamkharit|achoura/, nom: 'Tamkharit (Achoura)', jour: 10, mois: 1,
+    description: 'Le dixième jour du mois de Mouharram.' }
 ];
 
 const JOUR_MS = 864e5;
 
-/** Les dates d'une fête entre l'an passé et les 13 mois à venir (« 2027-01-05 »). */
-function datesLunaires(fete, calendrier) {
-  const dates = [];
+/** Les dates de toutes les fêtes, de l'an passé aux 13 mois à venir : « jour/mois » → [« 2027-01-05 »…]. */
+function datesLunaires(calendrier) {
+  const dates = {};
+  const voulues = new Set(FETES.map(f => `${f.jour}/${f.mois}`));
   const midi = Math.floor(Date.now() / JOUR_MS) * JOUR_MS + JOUR_MS / 2;
   for (let n = -370; n <= 400; n++) {
     const d = new Date(midi + n * JOUR_MS);
     const p = Object.fromEntries(calendrier.formatToParts(d).map(x => [x.type, x.value]));
-    if (+p.day === fete.jour && +p.month === fete.mois) dates.push(d.toISOString().slice(0, 10));
+    const cle = `${+p.day}/${+p.month}`;
+    if (voulues.has(cle)) (dates[cle] ||= []).push(d.toISOString().slice(0, 10));
   }
   return dates;
 }
@@ -183,8 +201,9 @@ function completerAgenda() {
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const liste = DATA.evenements.map(e => ({ ...e }));   // on ne touche jamais au contenu saisi
 
+  const lunaires = datesLunaires(calendrier);
   for (const fete of FETES) {
-    const dates = datesLunaires(fete, calendrier);
+    const dates = lunaires[`${fete.jour}/${fete.mois}`] || [];
     const saisis = liste.filter(e => fete.cle.test(nu(e.titre)));
 
     // Annoncé sans date (« date à confirmer ») : on y met la date calculée de cette année-là.
