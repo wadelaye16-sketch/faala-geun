@@ -5,7 +5,7 @@
 
 'use strict';
 
-const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole'];
+const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole', 'biographie'];
 const MOIS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
                    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -505,16 +505,21 @@ const EGALISEUR = '<span class="egal" aria-hidden="true"><i></i><i></i><i></i></
 
 const LECTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5l14 8.5-14 8.5z"/></svg>';
 
+/** La vie de Mame Cheikh Ibrahima Fall (data/biographie.json). */
+let BIOGRAPHIE = null;
+
 /* Portrait d'accueil : la photo de couverture choisie dans l'espace de
    gestion, avec les cinq barres du logo qui dansent sur son bord. */
 function portrait(site) {
   if (!site.couverture) return '';
   const barres = [[.55, .8], [.82, .6], [1, .95], [.82, .7], [.55, .52]]
     .map(([h, d]) => `<i style="--h:${h};--d:${d}s"></i>`).join('');
-  return `<div class="portrait" aria-hidden="true">
-      <div class="portrait__cadre"><div class="portrait__photo"><img src="${esc(site.couverture)}" alt=""></div></div>
-      <div class="voix">${barres}</div>
-    </div>`;
+  const dedans = `<div class="portrait__cadre"><div class="portrait__photo"><img src="${esc(site.couverture)}" alt=""></div></div>
+      <div class="voix">${barres}</div>`;
+  // La biographie ne s'ouvre que depuis la photo de la personne dont elle parle.
+  return BIOGRAPHIE && BIOGRAPHIE.photo === site.couverture
+    ? `<a class="portrait" href="#/biographie" aria-label="Lire la biographie de ${esc(BIOGRAPHIE.titre)}">${dedans}<span class="portrait__mot" aria-hidden="true">Sa vie</span></a>`
+    : `<div class="portrait" aria-hidden="true">${dedans}</div>`;
 }
 
 /** Découpe le titre en mots, pour qu'ils se lèvent l'un après l'autre.
@@ -699,6 +704,23 @@ const pages = {
     ${p ? `<img class="parole__affiche" src="${esc(p.image)}" width="1080" height="1350" alt="${esc(p.wo + ' — ' + p.fr)}">`
         : messageVide('La parole du jour arrive bientôt, incha Allah.')}
     <div class="parole__reglage">${boutonParole()}</div>`;
+  },
+
+  biographie() {
+    const b = BIOGRAPHIE;
+    if (!b) return messageVide('La biographie arrive bientôt, incha Allah.');
+    return `
+    <a class="bio__retour" href="#/accueil">← Accueil</a>
+    <div class="page-tete"><h1>${esc(b.titre)}</h1><p>${esc(b.sous)}</p></div>
+    <article class="bio">
+      <img class="bio__photo" src="${esc(b.photo)}" alt="${esc(b.titre)}">
+      <dl class="bio__reperes">${b.reperes.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
+      ${b.parties.map(p => `<section><h2>${esc(p.titre)}</h2>
+        ${p.textes.map(t => `<p>${esc(t)}</p>`).join('')}
+        ${p.liste ? `<ol>${p.liste.map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : ''}</section>`).join('')}
+      <footer><p>${esc(b.note)}</p>
+        <p>Sources : ${b.sources.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' ; ')}.</p></footer>
+    </article>`;
   },
 
   actualites() {
@@ -1443,6 +1465,15 @@ document.addEventListener('click', e => {
   const b = e.target.closest('#btn-parole');
   if (b && !notifEnCours) changerNotif();
 });
+
+(async () => {
+  try { BIOGRAPHIE = await (await fetch('data/biographie.json')).json(); } catch { return; }
+  if (recherche) return;
+  if (routeCourante() === 'biographie') return afficher();
+  // L'accueil déjà affiché : la photo devient touchable, sans redessiner la page.
+  const photo = app.querySelector('div.portrait');
+  if (photo) photo.outerHTML = portrait(DATA.site);
+})();
 
 (async () => {
   try { PAROLES = await (await fetch('data/paroles.json')).json(); } catch { /* hors ligne, première visite */ }
