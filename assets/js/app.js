@@ -60,6 +60,11 @@ function parDateDesc(a, b) {
   return String(b.date || '').localeCompare(String(a.date || ''));
 }
 
+/** Les vidéos mises en avant d'abord, puis les plus récentes. */
+function parOrdreVideo(a, b) {
+  return !!b.premier - !!a.premier || parDateDesc(a, b);
+}
+
 /** Vrai si l'élément correspond au terme de recherche. */
 function correspond(item, terme) {
   if (!terme) return true;
@@ -244,7 +249,7 @@ function ajouterVideosChaines(liste) {
   const valables = (Array.isArray(liste) ? liste : [])
     .filter(v => v && /^[\w-]{11}$/.test(v.id) && typeof v.titre === 'string' && versDate(v.date))
     .map(v => ({
-      titre: v.titre, date: v.date, categorie: v.chaine, automatique: true,
+      titre: v.titre, date: v.date, categorie: v.chaine, automatique: true, premier: v.premier === true,
       fichier: 'https://www.youtube.com/watch?v=' + v.id,
       affiche: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`
     }));
@@ -533,7 +538,8 @@ const pages = {
 
   accueil() {
     const s = DATA.site;
-    const videos = [...DATA.videos].sort(parDateDesc).slice(0, 4);
+    const enAvant = DATA.videos.filter(v => v.premier).sort(parDateDesc).slice(0, 4);
+    const videos = DATA.videos.filter(v => !v.premier).sort(parDateDesc).slice(0, 4);
     const audios = DATA.audios.slice(0, 5);
     const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0);
     const prochains = DATA.evenements
@@ -557,6 +563,11 @@ const pages = {
 
     ${invitationParole()}
 
+    ${enAvant.length ? `<section class="section">
+      <div class="section__tete"><h2>${esc(enAvant[0].categorie)}</h2><a href="#/videos">Tout voir →</a></div>
+      <div class="grille">${enAvant.map((v) => carteVideo(v, DATA.videos.indexOf(v))).join('')}</div>
+    </section>` : ''}
+
     ${videos.length ? `<section class="section">
       <div class="section__tete"><h2>Dernières vidéos</h2><a href="#/videos">Tout voir →</a></div>
       <div class="grille">${videos.map((v) => carteVideo(v, DATA.videos.indexOf(v))).join('')}</div>
@@ -577,7 +588,7 @@ const pages = {
       <div class="actus">${actus.map((n) => carteActu(n, DATA.actualites.indexOf(n))).join('')}</div>
     </section>` : ''}
 
-    ${!videos.length && !audios.length && !prochains.length && !actus.length
+    ${!enAvant.length && !videos.length && !audios.length && !prochains.length && !actus.length
       ? messageVide("Aucun contenu pour le moment. Ajoute tes vidéos et musiques dans <code>data/contenu.json</code>.")
       : ''}`;
   },
@@ -587,11 +598,11 @@ const pages = {
     const liste = DATA.videos
       .map((v, i) => ({ v, i }))
       .filter(({ v }) => (cat === 'Tout' || v.categorie === cat) && correspond(v, recherche))
-      .sort((a, b) => parDateDesc(a.v, b.v));
+      .sort((a, b) => parOrdreVideo(a.v, b.v));
 
     return `
     ${enTete('videos', 'Vidéos', 'Khassaïdes, conférences et moments forts de la communauté.')}
-    ${barreFiltres('videos', DATA.videos)}
+    ${barreFiltres('videos', [...DATA.videos].sort(parOrdreVideo))}
     ${liste.length
       ? `<div class="grille">${liste.map(({ v, i }) => carteVideo(v, i)).join('')}</div>`
       : messageVide(
