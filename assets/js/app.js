@@ -713,7 +713,7 @@ const pages = {
     <a class="bio__retour" href="#/accueil">← Accueil</a>
     <div class="page-tete"><h1>${esc(b.titre)}</h1><p>${esc(b.sous)}</p></div>
     <article class="bio">
-      <img class="bio__photo" src="${esc(b.photo)}" alt="${esc(b.titre)}">
+      <figure class="bio__photo"><img src="${esc(b.image)}" alt="${esc(b.titre)}" width="765" height="1071"><figcaption>${esc(b.legende)}</figcaption></figure>
       <dl class="bio__reperes">${b.reperes.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
       ${b.parties.map(p => `<section><h2>${esc(p.titre)}</h2>
         ${p.textes.map(t => `<p>${esc(t)}</p>`).join('')}
