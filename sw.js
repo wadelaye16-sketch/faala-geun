@@ -104,7 +104,7 @@ self.addEventListener('fetch', e => {
   );
 });
 
-/* La parole du matin. Le service d'envoi ne fait que réveiller le téléphone :
+/* La parole du soir. Le service d'envoi ne fait que réveiller le téléphone :
    la parole est choisie ici, d'après la date (même règle que dans app.js). */
 self.addEventListener('push', e => {
   e.waitUntil((async () => {

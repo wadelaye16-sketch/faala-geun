@@ -1283,7 +1283,7 @@ document.addEventListener('click', e => {
 });
 
 /* ------------------------------------------------------------
-   La parole du jour et sa notification du matin
+   La parole du jour et sa notification du soir
    ------------------------------------------------------------ */
 
 /* Adresse du service d'envoi. Vide : le bouton n'apparaît pas. */
@@ -1310,8 +1310,8 @@ function notifsPossibles() {
 function boutonParole() {
   if (!SERVICE_NOTIFS) return '';
   if (notifEnCours) return '<button class="btn btn--ligne" id="btn-parole" type="button" disabled>Activation en cours…</button>';
-  if (notifActive) return '<button class="btn btn--ligne" id="btn-parole" type="button">Arrêter la notification du matin</button>';
-  if (notifsPossibles()) return `<button class="btn btn--gold" id="btn-parole" type="button">${notifSouci ? 'Réessayer' : 'Recevoir chaque matin'}</button>
+  if (notifActive) return '<button class="btn btn--ligne" id="btn-parole" type="button">Arrêter la notification du soir</button>';
+  if (notifsPossibles()) return `<button class="btn btn--gold" id="btn-parole" type="button">${notifSouci ? 'Réessayer' : 'Recevoir chaque soir'}</button>
     ${notifSouci ? `<p class="parole__souci" role="alert">L'activation n'a pas abouti. Vérifie ta connexion et réessaie.<br><small>${esc(notifSouci)}</small></p>` : ''}`;
   return estIphone() && !estInstallee()
     ? '<button class="btn btn--gold" id="btn-parole" type="button">Installer pour la recevoir</button>' : '';
@@ -1320,7 +1320,7 @@ function boutonParole() {
 function invitationParole() {
   const bouton = notifActive ? '' : boutonParole();
   return bouton && `<section class="section invite">
-      <div><h2>Une parole chaque matin</h2><p>Reçois une parole de Mame Cheikh Ibra Fall sur ton téléphone.</p></div>
+      <div><h2>Une parole chaque soir</h2><p>Reçois une parole de Mame Cheikh Ibra Fall sur ton téléphone.</p></div>
       <div class="invite__bouton">${bouton}</div>
     </section>`;
 }
@@ -1391,7 +1391,7 @@ async function changerNotif() {
     return messageBref('Autorise les notifications dans les réglages du téléphone', 5000);
   }
   localStorage.removeItem('parole-arret');
-  if (await sAbonner()) messageBref('C\'est activé : une parole chaque matin, incha Allah', 5000);
+  if (await sAbonner()) messageBref('C\'est activé : une parole chaque soir, incha Allah', 5000);
 }
 
 /** Remet à jour le seul bouton, sans rejouer toute la page. */
