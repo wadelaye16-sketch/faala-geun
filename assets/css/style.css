@@ -311,6 +311,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .actu__corps h3 { font-size: clamp(1.24rem, 3vw, 1.6rem); line-height: 1.2; }
 .actu__corps p { margin: 8px 0 0; max-width: 68ch; color: var(--texte-doux); }
 .actu__plus { min-height: 44px; background: none; border: 0; padding: 0; color: var(--lien); font-weight: 700; font-size: 1rem; cursor: pointer; }
+.actu__lien { display: inline-flex; align-items: center; min-height: 44px; color: var(--lien); font-weight: 700; }
+.event__estime { font-weight: 400; font-size: .92rem; color: var(--texte-doux); }
 .actu .actu__long { display: none; white-space: pre-line; padding-top: 6px; }
 .actu.ouvert .actu__long { display: block; }
 

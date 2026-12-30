@@ -134,8 +134,103 @@ function chargerDonnees() {
     actualites: brut.actualites || [],
     direct: brut.direct || {}
   };
+  completerAgenda();
+  ajouterActusPresse(lireActusGardees());
   appliquerTextesSite();
   return true;
+}
+
+/* ------------------------------------------------------------
+   Agenda automatique
+   Ces fêtes ont une date fixe dans le calendrier musulman : l'appli calcule
+   la prochaine, à un ou deux jours près (la lune décide). Une date saisie
+   dans l'espace de gestion passe toujours avant le calcul.
+   ------------------------------------------------------------ */
+
+const FETES = [
+  { cle: /ka[sz]o?u rajab/, nom: 'Magal de Kazu Rajab', jour: 27, mois: 7, lieu: 'Touba', personne: 'Serigne Fallou Mbacké',
+    description: 'Commémoration de la naissance de Serigne Fallou Mbacké.' },
+  { cle: /darou mouhty/, nom: 'Magal de Darou Mouhty', jour: 15, mois: 8, lieu: 'Darou Mouhty',
+    description: 'Magal célébré le quinzième jour du mois lunaire de Chaabane.' },
+  { cle: /grand magal/, nom: 'Grand Magal de Touba', jour: 18, mois: 2, lieu: 'Touba', personne: 'Cheikh Ahmadou Bamba',
+    description: 'Le plus grand rassemblement mouride de l\'année, le 18 Safar.' },
+  { cle: /gamou|mawlid/, nom: 'Gamou (Mawlid)', jour: 12, mois: 3,
+    description: 'Célébration de la naissance du Prophète Mohammed (paix sur lui).' }
+];
+
+const JOUR_MS = 864e5;
+
+/** Les dates d'une fête entre l'an passé et les 13 mois à venir (« 2027-01-05 »). */
+function datesLunaires(fete, calendrier) {
+  const dates = [];
+  const midi = Math.floor(Date.now() / JOUR_MS) * JOUR_MS + JOUR_MS / 2;
+  for (let n = -370; n <= 400; n++) {
+    const d = new Date(midi + n * JOUR_MS);
+    const p = Object.fromEntries(calendrier.formatToParts(d).map(x => [x.type, x.value]));
+    if (+p.day === fete.jour && +p.month === fete.mois) dates.push(d.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+function completerAgenda() {
+  let calendrier;
+  try {
+    calendrier = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+    if (calendrier.resolvedOptions().calendar !== 'islamic-umalqura') return;
+  } catch { return; }          // vieux téléphone : l'agenda reste tel qu'il est saisi
+
+  const nu = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const liste = DATA.evenements.map(e => ({ ...e }));   // on ne touche jamais au contenu saisi
+
+  for (const fete of FETES) {
+    const dates = datesLunaires(fete, calendrier);
+    const saisis = liste.filter(e => fete.cle.test(nu(e.titre)));
+
+    // Annoncé sans date (« date à confirmer ») : on y met la date calculée de cette année-là.
+    for (const e of saisis.filter(e => !e.date)) {
+      const annee = /\b20\d\d\b/.exec(e.titre)?.[0];
+      const d = dates.find(x => annee ? x.startsWith(annee) : x >= aujourdhui);
+      if (d) { e.date = d; e.estime = true; e.heure = ''; }
+    }
+
+    // Rien de saisi pour la prochaine fois : on l'ajoute.
+    const suivante = dates.find(x => x >= aujourdhui);
+    if (suivante && !saisis.some(e => e.date && Math.abs(versDate(e.date) - versDate(suivante)) < 40 * JOUR_MS)) {
+      const { cle, nom, jour, mois, ...reste } = fete;
+      liste.push({ ...reste, titre: `${nom} ${suivante.slice(0, 4)}`, date: suivante, estime: true });
+    }
+  }
+  DATA.evenements = liste;
+}
+
+/* ------------------------------------------------------------
+   Actualités automatiques : titres de la presse, avec le lien vers
+   l'article. Les actualités écrites dans l'espace de gestion restent.
+   ------------------------------------------------------------ */
+
+function lireActusGardees() {
+  try { return JSON.parse(localStorage.getItem('actus-presse')) || []; } catch { return []; }
+}
+
+function ajouterActusPresse(liste) {
+  const valables = (Array.isArray(liste) ? liste : [])
+    .filter(a => a && typeof a.titre === 'string' && /^https:\/\//.test(a.lien) && versDate(a.date));
+  DATA.actualites = [...DATA.actualites.filter(a => !a.lien), ...valables];
+}
+
+async function chercherActusPresse() {
+  if (!SERVICE_NOTIFS) return;
+  try {
+    const r = await fetch(SERVICE_NOTIFS + '/actus', { signal: AbortSignal.timeout?.(12000) });
+    if (!r.ok) return;
+    const texte = await r.text();
+    if (texte === localStorage.getItem('actus-presse')) return;
+    ajouterActusPresse(JSON.parse(texte));
+    localStorage.setItem('actus-presse', texte);
+    // On ne redessine pas sous les doigts de quelqu'un qui a déjà commencé à lire.
+    if (!recherche && window.scrollY < 40 && ['accueil', 'actualites'].includes(routeCourante())) afficher();
+  } catch { /* hors ligne : les dernières actualités gardées restent affichées */ }
 }
 
 /** Remplit les éléments marqués data-bind="site.xxx". */
@@ -201,7 +296,8 @@ function carteEvent(e) {
 
   let rebours = '';
   if (!passe && jours !== null) {
-    rebours = jours === 0 ? "Aujourd'hui !" : jours === 1 ? 'Demain' : `Dans ${jours} jours`;
+    rebours = e.estime ? `Dans environ ${Math.max(jours, 1)} jour${jours > 1 ? 's' : ''}`
+      : jours === 0 ? "Aujourd'hui !" : jours === 1 ? 'Demain' : `Dans ${jours} jours`;
   }
 
   const photo = e.photo
@@ -220,6 +316,7 @@ function carteEvent(e) {
       ? `<div class="event__date">
           <span class="j">${d.getDate()}</span>
           <span class="m">${MOIS[d.getMonth()]} ${d.getFullYear()}</span>
+          ${e.estime && !passe ? '<span class="event__estime">environ, date à confirmer</span>' : ''}
         </div>`
       : '<div class="event__date event__date--attente">Date à confirmer</div>'}
     <div class="event__corps">
@@ -242,10 +339,11 @@ function carteActu(n, i) {
     ${n.image ? `<img src="${esc(n.image)}" alt="" loading="lazy">` : ''}
     <div class="actu__corps">
       <h3>${esc(n.titre)}</h3>
-      <div class="actu__meta">${esc(dateLongue(n.date))}${n.auteur ? ` · ${esc(n.auteur)}` : ''}</div>
+      <div class="actu__meta">${esc(dateLongue(n.date))}${n.auteur || n.source ? ` · ${esc(n.auteur || n.source)}` : ''}</div>
       ${n.resume ? `<p>${esc(n.resume)}</p>` : ''}
       ${n.contenu ? `<p class="actu__long">${esc(n.contenu)}</p>
         <button class="actu__plus">Lire la suite ▾</button>` : ''}
+      ${n.lien ? `<a class="actu__lien" href="${esc(n.lien)}" target="_blank" rel="noopener">Lire l'article sur ${esc(n.source || 'le site')} ↗</a>` : ''}
     </div>
   </article>`;
 }
@@ -1315,4 +1413,5 @@ document.addEventListener('click', e => {
 
 if (chargerDonnees()) {
   afficher();
+  chercherActusPresse();
 }

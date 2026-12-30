@@ -124,6 +124,14 @@ window.CONTENU = {
       "contexte": "Organisée à Paris, cette rencontre réunit la communauté mouride de la diaspora autour du fondateur du mouridisme, Cheikh Ahmadou Bamba."
     },
     {
+      "titre": "Magal de Porokhane 2027",
+      "date": "2027-01-14",
+      "lieu": "Porokhane",
+      "description": "Célébration du Magal de Porokhane, en l'honneur de Mame Diarra Bousso. Date annoncée : jeudi 14 janvier 2027.",
+      "personne": "Mame Diarra Bousso",
+      "contexte": "Mame Diarra Bousso est la mère de Cheikh Ahmadou Bamba, fondateur du mouridisme.\n\nSon magal est célébré chaque année à Porokhane, avec prières, récitations et enseignements."
+    },
+    {
       "titre": "Magal de Kazu Rajab 2027",
       "heure": "Janvier 2027 — date à confirmer",
       "lieu": "Touba",
