@@ -104,6 +104,38 @@ self.addEventListener('fetch', e => {
   );
 });
 
+/* La parole du matin. Le service d'envoi ne fait que réveiller le téléphone :
+   la parole est choisie ici, d'après la date (même règle que dans app.js). */
+self.addEventListener('push', e => {
+  e.waitUntil((async () => {
+    let p = null;
+    try {
+      const rep = await caches.match('./data/paroles.json') || await fetch('./data/paroles.json');
+      const { debut, paroles } = await rep.json();
+      const n = Math.floor(Date.now() / 864e5) - Math.floor(Date.parse(debut) / 864e5);
+      p = paroles[Math.max(0, n) % paroles.length];
+    } catch {}
+    await self.registration.showNotification('Mame Cheikh Ibra Fall', {
+      body: p ? p.wo + '\n\n' + p.fr : 'La parole du jour est arrivée.',
+      icon: './assets/icons/icon-192.png',
+      image: p ? './' + p.image : undefined,
+      lang: 'wo',
+      tag: 'parole'
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const adresse = new URL('./index.html#/parole', self.registration.scope).href;
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      try { await c.focus(); await c.navigate(adresse); return; } catch {}
+    }
+    await self.clients.openWindow(adresse);
+  })());
+});
+
 /* Sert un morceau gardé, en entier ou par tranches.
    Le lecteur audio ne télécharge jamais un fichier d'un bloc : il demande
    des tranches (« bytes=12345-… »). Il faut donc savoir y répondre hors

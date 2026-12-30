@@ -142,6 +142,12 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .page-tete h1 { font-family: var(--titre); font-weight: 600; font-size: clamp(1.8rem, 7.6vw, 3.6rem); line-height: 1.12; letter-spacing: 0; word-spacing: .1em; overflow-wrap: anywhere; }
 .page-tete p { margin: 8px 0 0; color: var(--texte-doux); max-width: 38ch; font-size: 1rem; }
 
+.invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; padding: 24px; border-radius: 24px; background: var(--creux); }
+.invite h2 { font-family: var(--titre); font-weight: 600; font-size: 1.45rem; word-spacing: .1em; }
+.invite p { margin: 6px 0 0; color: var(--texte-doux); }
+.app > .parole__affiche { display: block; width: min(460px, 100% - 2 * var(--marge)); height: auto; border-radius: 24px; }
+.parole__reglage { margin-top: 22px; text-align: center; }
+
 .section { margin-top: 52px; }
 .page-tete ~ .section { margin-top: 44px; }
 .section__tete { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }

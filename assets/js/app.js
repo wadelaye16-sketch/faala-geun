@@ -5,7 +5,7 @@
 
 'use strict';
 
-const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct'];
+const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole'];
 const MOIS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
                    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -413,6 +413,8 @@ const pages = {
       </div>
     </section>
 
+    ${invitationParole()}
+
     ${videos.length ? `<section class="section">
       <div class="section__tete"><h2>Dernières vidéos</h2><a href="#/videos">Tout voir →</a></div>
       <div class="grille">${videos.map((v) => carteVideo(v, DATA.videos.indexOf(v))).join('')}</div>
@@ -534,6 +536,16 @@ const pages = {
             allowfullscreen></iframe>
         </div>`
       : messageVide('Pas de direct pour le moment. Reviens plus tard, incha Allah.')}`;
+  },
+
+  /* La parole du jour : c'est ici qu'arrive la personne qui touche la notification. */
+  parole() {
+    const p = paroleDuJour();
+    return `
+    ${enTete('parole', 'La parole du jour', 'Mame Cheikh Ibra Fall')}
+    ${p ? `<img class="parole__affiche" src="${esc(p.image)}" width="1080" height="1350" alt="${esc(p.wo + ' — ' + p.fr)}">`
+        : messageVide('La parole du jour arrive bientôt, incha Allah.')}
+    <div class="parole__reglage">${boutonParole()}</div>`;
   },
 
   actualites() {
@@ -1152,6 +1164,115 @@ function ouvrirInstallation() {
 document.addEventListener('click', e => {
   if (e.target.closest('#btn-installer')) ouvrirInstallation();
 });
+
+/* ------------------------------------------------------------
+   La parole du jour et sa notification du matin
+   ------------------------------------------------------------ */
+
+/* Adresse du service d'envoi. Vide : le bouton n'apparaît pas. */
+const SERVICE_NOTIFS = 'https://faala-geun-notifications.wadelaye16.workers.dev';
+const CLE_NOTIFS = 'BBYDcgJbZns3FoSBM7vQcODjzO0Cc-1SBprO0NEfJiYUz5BHQEH6L8Ia-7GWvPPSh74gO48SI5dzXfxIqZyiSVE';
+
+let PAROLES = null;
+let notifActive = false;
+
+/** La même règle existe dans sw.js : les deux doivent donner la même parole. */
+function paroleDuJour() {
+  if (!PAROLES || !PAROLES.paroles.length) return null;
+  const n = Math.floor(Date.now() / 864e5) - Math.floor(Date.parse(PAROLES.debut) / 864e5);
+  return PAROLES.paroles[Math.max(0, n) % PAROLES.paroles.length];
+}
+
+function notifsPossibles() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+/** Sur iPhone, seule l'application installée peut recevoir des notifications. */
+function boutonParole() {
+  if (!SERVICE_NOTIFS) return '';
+  if (notifActive) return '<button class="btn btn--ligne" id="btn-parole" type="button">Arrêter la notification du matin</button>';
+  if (notifsPossibles()) return '<button class="btn btn--gold" id="btn-parole" type="button">Recevoir chaque matin</button>';
+  return estIphone() && !estInstallee()
+    ? '<button class="btn btn--gold" id="btn-parole" type="button">Installer pour la recevoir</button>' : '';
+}
+
+function invitationParole() {
+  const bouton = notifActive ? '' : boutonParole();
+  return bouton && `<section class="section invite">
+      <div><h2>Une parole chaque matin</h2><p>Reçois une parole de Mame Cheikh Ibra Fall sur ton téléphone.</p></div>
+      ${bouton}
+    </section>`;
+}
+
+async function direAuService(chemin, adresse) {
+  const r = await fetch(SERVICE_NOTIFS + chemin, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adresse })
+  });
+  if (!r.ok) throw new Error('service ' + r.status);
+}
+
+async function sAbonner() {
+  const sw = await navigator.serviceWorker.ready;
+  const cle = Uint8Array.from(atob(CLE_NOTIFS.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const abo = await sw.pushManager.getSubscription()
+    || await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle });
+  await direAuService('/abonner', abo.endpoint);
+  localStorage.setItem('parole-notif', abo.endpoint);
+  notifActive = true;
+}
+
+async function changerNotif() {
+  if (!notifsPossibles()) return ouvrirInstallation();
+  try {
+    if (notifActive) {
+      const abo = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      if (abo) { await direAuService('/desabonner', abo.endpoint); await abo.unsubscribe(); }
+      localStorage.removeItem('parole-notif');
+      notifActive = false;
+      messageBref('Notification arrêtée');
+    } else {
+      if (await Notification.requestPermission() !== 'granted') {
+        return messageBref('Autorise les notifications dans les réglages du téléphone');
+      }
+      await sAbonner();
+      messageBref('C\'est fait : une parole chaque matin, incha Allah');
+    }
+    rafraichirParole();
+  } catch (e) {
+    console.warn('Notification :', e);
+    messageBref('Cela n\'a pas marché. Vérifie ta connexion et réessaie.');
+  }
+}
+
+/** Remet à jour le seul bouton, sans rejouer toute la page. */
+function rafraichirParole() {
+  const invite = app.querySelector('.invite');
+  if (invite && notifActive) invite.remove();
+  const reglage = app.querySelector('.parole__reglage');
+  if (reglage) reglage.innerHTML = boutonParole();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('#btn-parole');
+  if (!b) return;
+  b.disabled = true;
+  changerNotif().finally(() => { b.disabled = false; });
+});
+
+(async () => {
+  try { PAROLES = await (await fetch('data/paroles.json')).json(); } catch { /* hors ligne, première visite */ }
+  if (PAROLES && routeCourante() === 'parole' && !recherche) afficher();
+
+  // Le téléphone change parfois d'adresse tout seul : on la redonne alors au service.
+  const connue = localStorage.getItem('parole-notif');
+  if (!SERVICE_NOTIFS || !connue || !notifsPossibles() || Notification.permission !== 'granted') return;
+  notifActive = true;
+  rafraichirParole();
+  try {
+    const abo = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!abo || abo.endpoint !== connue) await sAbonner();
+  } catch (e) { console.warn('Notification :', e); }
+})();
 
 if (chargerDonnees()) {
   afficher();
