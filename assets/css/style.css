@@ -533,11 +533,17 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 
 /* ---------------- Pied de page ---------------- */
 
-.footer { border-top: 1px solid var(--trait); margin-inline: var(--marge); padding: 34px 0 calc(var(--tabbar-h) + 30px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
-.footer__logo { width: 46px; height: 46px; grid-row: 1 / span 2; }
+.footer { margin-inline: var(--marge); padding: 30px 0 calc(var(--tabbar-h) + 30px + env(safe-area-inset-bottom)); text-align: center; }
+/* Le trait s'ouvre pour laisser passer l'emblème. */
+.footer__trait { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.footer__trait::before, .footer__trait::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--or)); opacity: .55; }
+.footer__trait::after { transform: scaleX(-1); }
+.footer__logo { width: 30px; height: 30px; }
 .footer p { margin: 0; }
-.footer__pied { font-family: var(--titre); font-weight: 600; font-size: 1.24rem; line-height: 1.25; word-spacing: .12em; }
-.footer .footer__small { color: var(--texte-doux); font-size: .88rem; }
+.footer__merci { font-family: var(--titre); font-weight: 600; font-size: 1.05rem; line-height: 1.35; word-spacing: .1em; }
+.footer__merci span { color: var(--accent); white-space: nowrap; }
+.footer__pied { font-size: .9rem; color: var(--texte-doux); }
+.footer .footer__small { margin-top: 12px; color: var(--texte-doux); font-size: .76rem; opacity: .85; }
 body.avec-lecteur .footer { padding-bottom: calc(var(--tabbar-h) + 190px + env(safe-area-inset-bottom)); }
 
 /* ---------------- Tablette et ordinateur ---------------- */
