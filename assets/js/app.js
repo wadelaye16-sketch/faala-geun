@@ -1207,23 +1207,7 @@ document.getElementById('btn-theme').onclick = () =>
    ------------------------------------------------------------ */
 
 const btnInstall = document.getElementById('btn-install');
-let invite;
-
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  invite = e;
-  btnInstall.hidden = false;
-});
-
-btnInstall.onclick = async () => {
-  if (!invite) return;
-  invite.prompt();
-  await invite.userChoice;
-  invite = null;
-  btnInstall.hidden = true;
-};
-
-window.addEventListener('appinstalled', () => { btnInstall.hidden = true; });
+btnInstall.onclick = () => installer();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () =>
@@ -1344,8 +1328,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) repr
 
 /* ------------------------------------------------------------
    Télécharger / installer l'application
-   Android (Chrome) propose l'installation directement. iPhone ne le
-   permet pas : on montre alors les étapes et les vidéos.
+   Android : le bouton installe directement, sans vidéo. iPhone ne le
+   permet pas : on montre alors les étapes et la vidéo.
    ------------------------------------------------------------ */
 
 let invitationInstaller = null;
@@ -1361,11 +1345,14 @@ function estIphone() {
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   invitationInstaller = e;
+  btnInstall.hidden = false;
 });
 
 window.addEventListener('appinstalled', () => {
   invitationInstaller = null;
+  btnInstall.hidden = true;
   document.getElementById('btn-installer')?.remove();
+  messageBref('FAALA GEUN arrive sur ton téléphone', 5000);
 });
 
 const ETAPES_INSTALLER = {
@@ -1377,35 +1364,50 @@ const ETAPES_INSTALLER = {
     'Appuie sur « Ajouter » en haut à droite.'
   ],
   android: [
-    'Ouvre Chrome et va sur wadelaye16-sketch.github.io/faala-geun.',
     'Appuie sur les trois petits points, en haut à droite.',
     "Choisis « Installer l'application ».",
     'Appuie sur « Installer ».'
   ]
 };
 
-function ouvrirInstallation() {
-  if (invitationInstaller) {
-    invitationInstaller.prompt();
-    invitationInstaller.userChoice.finally(() => { invitationInstaller = null; });
-    return;
-  }
+/* Dans TikTok, Instagram ou Facebook, la page s'ouvre dans un navigateur qui
+   ne sait pas installer : ce lien la rouvre dans Chrome. */
+const OUVRIR_CHROME = 'intent://wadelaye16-sketch.github.io/faala-geun/#Intent;scheme=https;package=com.android.chrome;end';
 
-  const cle = estIphone() ? 'iphone' : 'android';
-  const autre = cle === 'iphone' ? 'android' : 'iphone';
-  const nom = { iphone: 'iPhone', android: 'Android' };
-  const etapes = ETAPES_INSTALLER[cle].map(t => `<li>${esc(t)}</li>`).join('');
+function horsDeChrome() {
+  return /Android/.test(navigator.userAgent)
+    && (!/Chrome\/\d/.test(navigator.userAgent)
+      || /; wv\)|FBAN|FBAV|Instagram|musical_ly|TikTok|Bytedance|SamsungBrowser|OPR\/|EdgA\//.test(navigator.userAgent));
+}
+
+/** Le bouton « Télécharger l'application ». */
+async function installer() {
+  if (!estIphone() && !horsDeChrome()) {
+    // Chrome met parfois quelques secondes à autoriser l'installation.
+    if (!invitationInstaller) messageBref('Un instant…', 3000);
+    for (let n = 0; n < 30 && !invitationInstaller; n++) await new Promise(r => setTimeout(r, 100));
+  }
+  const invitation = invitationInstaller;
+  if (!invitation) return ouvrirInstallation();
+  invitationInstaller = null;                     // une invitation ne sert qu'une fois
+  try { await invitation.prompt(); } catch { ouvrirInstallation(); }
+}
+
+/** Quand l'installation directe n'est pas possible : quoi faire, étape par étape. */
+function ouvrirInstallation() {
+  if (document.querySelector('.voile')) return;
+  const iphone = estIphone();
+  const chrome = horsDeChrome();
+  const etapes = ETAPES_INSTALLER[iphone ? 'iphone' : 'android'].map(t => `<li>${esc(t)}</li>`).join('');
 
   const voile = document.createElement('div');
   voile.className = 'voile';
   voile.innerHTML = `<div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="fenetre-titre">
-      <h2 id="fenetre-titre">Installer sur ${nom[cle]}</h2>
-      <ol>${etapes}</ol>
-      <p class="fenetre__videos">
-        <a href="medias/videos/installer-${cle}.mp4" download>Télécharger la vidéo ${nom[cle]}</a><br>
-        <a href="medias/videos/installer-${autre}.mp4" download>Télécharger la vidéo ${nom[autre]}</a>
-      </p>
-      <button class="btn btn--gold" id="fermer-installation" type="button">Fermer</button>
+      <h2 id="fenetre-titre">${iphone ? 'Installer sur iPhone' : "Installer l'application"}</h2>
+      ${chrome ? `<p>Ouvre la page dans Chrome, puis appuie encore sur « Télécharger l'application ».</p>
+        <p><a class="btn btn--gold" href="${OUVRIR_CHROME}">Ouvrir dans Chrome</a></p>` : `<ol>${etapes}</ol>`}
+      ${iphone ? '<p class="fenetre__videos"><a href="medias/videos/installer-iphone.mp4" download>Télécharger la vidéo iPhone</a></p>' : ''}
+      <button class="btn ${chrome ? 'btn--ligne' : 'btn--gold'}" id="fermer-installation" type="button">Fermer</button>
     </div>`;
   document.body.appendChild(voile);
   voile.addEventListener('click', e => {
@@ -1415,7 +1417,7 @@ function ouvrirInstallation() {
 }
 
 document.addEventListener('click', e => {
-  if (e.target.closest('#btn-installer')) ouvrirInstallation();
+  if (e.target.closest('#btn-installer')) installer();
 });
 
 /* ------------------------------------------------------------
