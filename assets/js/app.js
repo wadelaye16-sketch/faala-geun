@@ -635,7 +635,7 @@ const pages = {
 
     ${comptesRebours()}
 
-    ${accueilOutils()}
+    <div id="decouvrir">${accueilOutils()}</div>
 
     ${enAvant.length ? `<section class="section">
       <div class="section__tete"><h2>${esc(enAvant[0].categorie)}</h2><a href="#/videos">Tout voir →</a></div>
@@ -709,12 +709,7 @@ const pages = {
       : messageVide(
           recherche ? `Aucun audio ne correspond à « ${esc(recherche)} ».`
           : DATA.audios.length ? 'Aucun audio dans cette catégorie.'
-          : 'Les khassaïdes arrivent bientôt, incha Allah.')}
-    ${KHASSAIDES ? `<section class="section">
-      <div class="section__tete"><h2>Lire les khassaïdes</h2></div>
-      <div class="vies">${KHASSAIDES.textes.map(t => `<a class="vie" href="#/lire/${esc(t.id)}">
-        <span class="vie__arabe" lang="ar" dir="rtl">${esc(t.arabe)}</span><span><strong>${esc(t.titre)}</strong><small>${esc(t.note)}</small></span></a>`).join('')}</div>
-    </section>` : ''}`;
+          : 'Les khassaïdes arrivent bientôt, incha Allah.')}`;
   },
 
   boutique() {
@@ -812,6 +807,10 @@ const pages = {
 
   /* Le texte d'un khassaïde, à suivre pendant l'écoute : le lecteur reste en bas. */
   lire() {
+    if (KHASSAIDES && !sousPage()) return `
+      <a class="bio__retour" href="#/accueil">← Accueil</a>
+      <div class="page-tete"><h1>Lire les khassaïdes</h1><p>${KHASSAIDES.textes.length} livres, dans leur écriture à la main.</p></div>
+      <div><div class="livres livres--tous">${couvertures(KHASSAIDES.textes)}</div></div>`;
     const t = KHASSAIDES?.textes.find(x => x.id === sousPage());
     if (!t) return messageVide('Le texte arrive bientôt, incha Allah.');
     const pistes = DATA.audios.map((a, i) => ({ a, i })).filter(({ a }) => texteEcrit(a) === t);
@@ -822,7 +821,7 @@ const pages = {
     const blocs = [];
     for (let n = 0; vu === 'texte' && n < t.lignes.length; n += 40) blocs.push(t.lignes.slice(n, n + 40));
     return `
-    <a class="bio__retour" href="#/musiques">← Musiques</a>
+    <a class="bio__retour" href="#/lire">← Les khassaïdes</a>
     <div class="page-tete"><h1>${esc(t.titre)}</h1><p>${esc(t.note)}</p></div>
     ${pistes.length ? `<div class="liste-pistes">${pistes.map(({ a, i }) => lignePiste(a, i)).join('')}</div>` : ''}
     ${choix.length > 1 ? `<div class="filtres filtres--lire">${choix.map(([c, n]) => `<button class="filtre ${c === vu ? 'actif' : ''}" data-onglet="${c}">${n}</button>`).join('')}</div>` : ''}
@@ -965,7 +964,7 @@ function afficher() {
   if (hero && animable) veilleuse.observe(hero);
 
   document.querySelectorAll('[data-route]').forEach(a =>
-    a.classList.toggle('actif', !recherche && a.dataset.route === (route === 'lire' ? 'musiques' : route)));
+    a.classList.toggle('actif', !recherche && a.dataset.route === (route === 'lire' ? 'accueil' : route)));
   apresAffichage(recherche ? '' : route);
   montrerTexte();
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1750,7 +1749,9 @@ document.addEventListener('click', e => {
   if (DAHIRA?.nom) noterVeilles();
   // On ne redessine pas sous les doigts de quelqu'un qui a déjà fait défiler la page.
   const route = routeCourante();
-  if (!recherche && (['biographie', 'lire', 'dahira', 'galerie'].includes(route) || (['accueil', 'musiques'].includes(route) && scrollY < 40))) afficher();
+  if (!recherche && (['biographie', 'lire', 'dahira', 'galerie'].includes(route) || (route === 'accueil' && scrollY < 40))) afficher();
+  // Accueil déjà défilé : on remplit seulement « Découvrir », sans remonter la page.
+  else document.getElementById('decouvrir')?.replaceChildren(document.createRange().createContextualFragment(accueilOutils()));
 })();
 
 (async () => {

@@ -75,14 +75,25 @@ function majZikr(z) {
 
 const pageLivre = (l, n, nette) => `https://archive.org/download/${l.ou}/page/n${n}_w${nette ? (l.double ? 1400 : 1000) : (l.double ? 700 : 500)}.jpg`;
 
+/** Où couper l'image. l.cadre : [marge de côté, haut, bas, largeur/hauteur], en parts de l'image. */
+function coupe(l, cote) {
+  if (!l.cadre && cote !== 'c') return '';
+  const [m, haut, bas, forme] = l.cadre || [.065, .0996, .897, 1.29], h = bas - haut;
+  const large = cote === 'c' ? l.large || .58 : l.double ? .5 - m : 1 - 2 * m;
+  const x = cote === 'c' ? .5 - large / 2 + (l.decale || 0) : cote === 'd' ? .5 : m;
+  const pc = v => (v * 100).toFixed(2) + '%';
+  return `style="--forme:${(forme * large / h).toFixed(4)};--l:${pc(1 / large)};--x:${pc(-x / large)};--y:${pc(-haut / h)}"`;
+}
+
 function livre(l) {
   const vues = [];
   for (let n = l.de; n <= l.a; n++) {
-    if (l.double) for (const c of l.gauche ? ['g', 'd'] : ['d', 'g']) vues.push([n, c]);
+    if (l.centre?.includes(n)) vues.push([n, 'c']);
+    else if (l.double) for (const c of l.gauche ? ['g', 'd'] : ['d', 'g']) vues.push([n, c]);
     else vues.push([n, '']);
   }
   if (l.sauf) vues.splice(-l.sauf);
-  return `<div class="livre">${vues.map(([n, c], k) => `<div class="livre__page ${c ? 'livre__page--' + c : ''}">
+  return `<div class="livre">${vues.map(([n, c], k) => `<div class="livre__page ${coupe(l, c) ? 'livre__page--coupe' : c ? 'livre__page--' + c : ''}" ${coupe(l, c)}>
       <span>Page ${k + 1} sur ${vues.length}</span><img data-vite="${esc(pageLivre(l, n))}" data-nette="${esc(pageLivre(l, n, true))}" alt="Page ${k + 1}"></div>`).join('')}</div>
     <p class="khassaide__source">Livre mis en ligne par ${esc(l.par)}, affiché depuis <a href="https://archive.org/details/${esc(l.ou.split('/')[0])}" target="_blank" rel="noopener">archive.org</a>. Il faut du réseau.</p>`;
 }
@@ -166,12 +177,17 @@ const PAGES_OUTILS = {
   }
 };
 
-/** La galerie, sur l'accueil, dès qu'il y a des photos. */
+const couvertures = textes => textes.map(t => `<a href="#/lire/${esc(t.id)}">
+        <span class="livres__couverture" lang="ar" dir="rtl">${esc(t.arabe)}</span><strong>${esc(t.titre)}</strong></a>`).join('');
+
+/** « Découvrir », sur l'accueil : les livres de khassaïdes, puis la galerie dès qu'il y a des photos. */
 function accueilOutils() {
-  if (!GALERIE?.photos.length) return '';
+  const photos = GALERIE?.photos.length;
+  if (!KHASSAIDES && !photos) return '';
   return `<section class="section">
-      <div class="section__tete"><h2>Découvrir</h2></div>
-      <div class="vies"><a class="vie" href="#/galerie"><span><strong>${esc(GALERIE.titre)}</strong><small>${esc(GALERIE.sous)}</small></span></a></div>
+      <div class="section__tete"><h2>Découvrir</h2>${KHASSAIDES ? '<a href="#/lire">Tout voir →</a>' : ''}</div>
+      ${KHASSAIDES ? `<div class="livres">${couvertures(KHASSAIDES.textes.slice(0, 8))}</div>` : ''}
+      ${photos ? `<div class="vies"><a class="vie" href="#/galerie"><span><strong>${esc(GALERIE.titre)}</strong><small>${esc(GALERIE.sous)}</small></span></a></div>` : ''}
     </section>`;
 }
 

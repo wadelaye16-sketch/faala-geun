@@ -266,11 +266,23 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .galerie img { width: 100%; border-radius: 18px; }
 .galerie figcaption { margin-top: 6px; font-size: .92rem; color: var(--texte-doux); }
 
+/* Les livres, sur l'accueil */
+.livres { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--marge) * -1); padding: 4px var(--marge) 12px; scroll-padding-inline: var(--marge); }
+.livres::-webkit-scrollbar { display: none; }
+.livres a { flex: 0 0 138px; scroll-snap-align: start; }
+.livres__couverture { display: grid; place-items: center; aspect-ratio: 3 / 4; padding: 18px 12px 18px 20px; border-radius: 6px 14px 14px 6px; background: linear-gradient(90deg, var(--trait) 0 9px, transparent 9px), var(--creux); box-shadow: inset 0 0 0 1px var(--trait); color: var(--accent); font: 700 1.55rem/1.6 var(--arabe); text-align: center; }
+.livres strong { display: block; margin-top: 10px; font-size: 1rem; line-height: 1.3; }
+.livres + .vies { margin-top: 20px; }
+@media (min-width: 980px) { .livres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-inline: 0; padding-inline: 0; } }
+
+.livres--tous { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(132px, 42%), 1fr)); gap: 22px 14px; margin-inline: 0; padding-inline: 0; overflow: visible; }
+@media (min-width: 980px) { .livres.livres--tous { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+
 /* Le livre : les vraies pages, écrites à la main */
 .filtres--lire { margin-top: 20px; padding-bottom: 8px; }
 .livre { display: grid; gap: 14px; max-width: 760px; margin-top: 16px; }
 .livre__page { position: relative; overflow: hidden; border-radius: 12px; background: var(--creux); aspect-ratio: 1000 / 1310; }
-.livre__page.la:not(.livre__page--d, .livre__page--g) { aspect-ratio: auto; }
+.livre__page.la:not(.livre__page--d, .livre__page--g, .livre__page--coupe) { aspect-ratio: auto; }
 .livre__page span { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; color: var(--texte-doux); }
 .livre__page.la span { display: none; }
 .livre__page img { position: relative; width: 100%; height: auto; opacity: 0; transition: opacity .3s; }
@@ -280,6 +292,8 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .livre__page--d img, .livre__page--g img { position: absolute; top: -12.5%; width: 230%; max-width: none; }
 .livre__page--d img { left: -115%; }
 .livre__page--g img { left: -15%; }
+.livre__page.livre__page--coupe { aspect-ratio: var(--forme); }
+.livre__page--coupe img { position: absolute; top: var(--y); left: var(--x); width: var(--l); max-width: none; }
 
 /* Le texte d'un khassaïde */
 .khassaide { margin-top: 28px; max-width: 660px; font-family: var(--arabe); font-size: clamp(1.55rem, 6.4vw, 2rem); line-height: 2.05; text-align: center; }
