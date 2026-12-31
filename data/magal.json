@@ -1,0 +1,111 @@
+{
+ "titre": "Préparer le Grand Magal",
+ "sous": "Le voyage, les lieux de Touba et les numéros utiles.",
+ "parties": [
+  {
+   "titre": "La date",
+   "textes": [
+    "Le Grand Magal est célébré chaque année le 18 Safar. Il rappelle le départ en exil de Cheikh Ahmadou Bamba, en 1895. C'est un jour de prière, de lecture du Coran, de khassaïdes, de partage et de remerciement à Dieu.",
+    "Le prochain est attendu vers la fin juillet 2027. La date officielle est annoncée peu avant, après l'observation de la lune. Attends-la avant de payer un billet qui ne se change pas."
+   ]
+  },
+  {
+   "titre": "Avant de partir",
+   "liste": [
+    "Prévois ton hébergement tôt : la ville accueille des millions de personnes.",
+    "Note l'adresse et le numéro des personnes chez qui tu dors. Se perdre est le problème le plus fréquent des pèlerins.",
+    "Écris un numéro de téléphone sur un papier dans la poche des enfants.",
+    "Prends ta pièce d'identité, tes médicaments, de l'eau, un chapeau et un chargeur.",
+    "Fin juillet, c'est la saison des pluies : prends de quoi te couvrir et des chaussures faciles à enlever."
+   ]
+  },
+  {
+   "titre": "Sur la route",
+   "textes": [
+    "Les accidents sont le plus grand danger du Magal. Pars tôt, repose-toi, et refuse un véhicule trop chargé.",
+    "À moto, le casque est obligatoire.",
+    "Près de la Grande Mosquée, la circulation est limitée pendant le Magal. Prévois de finir à pied."
+   ]
+  },
+  {
+   "titre": "Les lieux à visiter",
+   "liste": [
+    "La Grande Mosquée. Cheikh Ahmadou Bamba y repose, du côté nord-est. Trois khalifes reposent aussi dans son enceinte : Serigne Mouhamadou Moustapha, Serigne Fallou et Serigne Abdou Khadre.",
+    "Aïnou Rahmati, le Puits de la Miséricorde, derrière la maison de Serigne Saliou Mbacké.",
+    "La mosquée de Darou Khoudoss.",
+    "La bibliothèque de Touba, à l'est de la Grande Mosquée. Le mausolée de Serigne Abdoul Ahad est dans sa cour.",
+    "Darou Minam, où repose Serigne Bassirou Mbacké.",
+    "Les cimetières, où reposent de grands disciples."
+   ]
+  },
+  {
+   "titre": "Respecter Touba",
+   "textes": [
+    "Touba est une ville sainte. En 1980, Serigne Abdoul Ahad Mbacké a rappelé ce qui y est interdit :"
+   ],
+   "liste": [
+    "l'alcool ;",
+    "la drogue ;",
+    "les fêtes avec tam-tam, tama ou sabar ;",
+    "les bals et la musique de danse ;",
+    "les jeux de hasard ;",
+    "la contrebande."
+   ]
+  },
+  {
+   "titre": "Numéros utiles au Sénégal",
+   "textes": [
+    "Touche un numéro pour appeler."
+   ],
+   "numeros": [
+    [
+     "112",
+     "Urgences : police, gendarmerie, pompiers"
+    ],
+    [
+     "1515",
+     "SAMU : urgence médicale"
+    ],
+    [
+     "18",
+     "Sapeurs-pompiers"
+    ],
+    [
+     "800 00 17 00",
+     "Police, numéro donné pour le Magal 2026"
+    ]
+   ]
+  }
+ ],
+ "note": "Les numéros et l'organisation peuvent changer d'une année à l'autre. Vérifie-les sur le site officiel du Magal avant de partir.",
+ "sources": [
+  [
+   "Site officiel du Grand Magal, sur 2027",
+   "https://magal-touba.org/2026/10/06/grand-magal-de-touba-2027-les-premieres-perspectives-se-dessinent/"
+  ],
+  [
+   "Site officiel, Aïnou Rahmati",
+   "https://magal-touba.org/ainou-rahmati/"
+  ],
+  [
+   "Hizbut Tarqiyyah, les visites pieuses",
+   "https://www.htcom.sn/-les-ziarras-visites-pieuses-.html"
+  ],
+  [
+   "Hizbut Tarqiyyah, le respect de la ville",
+   "https://www.htcom.sn/-deference-qui-s-accorde-avec-le-statut-de-la-ville-.html"
+  ],
+  [
+   "Senego, numéros de la police",
+   "https://senego.com/magal-de-touba-la-police-communique-les-numeros-durgence-78-295-34-34-et-800-00-17-00_1989546.html"
+  ],
+  [
+   "Le Soleil, le 112",
+   "https://fr.allafrica.com/stories/202611050358.html"
+  ],
+  [
+   "Dakaractu, les pèlerins perdus",
+   "https://www.dakaractu.com/Magal-de-Touba-Perte-de-reperes-la-difficulte-majeure-des-pelerins-aides-par-des-guides-volontaires_a237648.html"
+  ]
+ ]
+}

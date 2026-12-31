@@ -226,6 +226,82 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .decompte li small { display: block; color: var(--texte-doux); font-size: .9rem; }
 @media (min-width: 760px) { .decompte { grid-template-columns: 1fr 1.2fr; padding: 32px; } .decompte li:first-child { border-top: 0; } }
 
+/* Partager */
+.partage { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--lien); font-size: .92rem; font-weight: 700; }
+.partage svg { width: 20px; height: 20px; }
+.carte__pied .partage { margin-left: auto; }
+.event .partage { display: flex; width: max-content; margin-top: 4px; }
+.parole__partage { text-align: center; }
+.bio footer .partage { color: var(--lien); font-size: 1rem; }
+
+/* Fiches : Magal et leçons */
+.bio ul { margin: 0; padding-left: 1.3em; line-height: 1.6; }
+.bio ul li::marker { color: var(--accent); }
+.numeros { display: grid; gap: 8px; }
+.numeros a { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 10px 18px; border-radius: 16px; background: var(--creux); }
+.numeros b { flex: none; min-width: 3.2em; color: var(--accent); font-size: 1.2rem; }
+.lecon__question { margin-top: 28px; padding: 6px 20px; border-radius: 20px; background: var(--creux); }
+.lecon__question summary { padding: 14px 0; font-weight: 700; cursor: pointer; }
+.lecon__question p { color: var(--accent); font-weight: 700; }
+.lecons { list-style: none; counter-reset: l; margin-block: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.lecons .vie::before { counter-increment: l; content: counter(l); flex: none; width: 1.6em; text-align: center; font-family: var(--titre); font-weight: 600; font-size: 1.7rem; color: var(--accent); }
+.vie > span:first-child:last-child { padding-left: 8px; }
+
+/* Heures de prière */
+.prieres { display: grid; gap: 40px; }
+.prieres__liste { margin: 0; }
+.prieres__liste div { display: flex; justify-content: space-between; align-items: center; min-height: 60px; padding: 0 18px; border-bottom: 1px solid var(--trait); font-size: 1.15rem; }
+.prieres__liste dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prieres__liste .lever { min-height: 46px; font-size: 1rem; color: var(--texte-doux); }
+.prieres__liste .lever dd { font-weight: 400; }
+.prieres__liste .suivante { border: 0; border-radius: 16px; background: var(--or); color: var(--encre); font-weight: 700; }
+.prieres__choix { display: grid; gap: 14px; margin-top: 24px; justify-items: start; }
+.prieres__choix label { display: grid; gap: 6px; width: 100%; font-size: .92rem; color: var(--texte-doux); }
+.prieres__choix select { width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--creux); color: var(--texte); font: inherit; font-size: 1rem; }
+.qibla { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.qibla h2 { font-family: var(--titre); font-weight: 600; font-size: 1.42rem; word-spacing: .1em; }
+.qibla__cadran { position: relative; width: min(260px, 70vw); aspect-ratio: 1; margin: 22px 0 16px; border-radius: 50%; background: var(--creux); transition: transform .15s linear; }
+.qibla__cadran span { position: absolute; font-weight: 700; color: var(--texte-doux); }
+.qibla__cadran span:nth-child(1) { top: 8px; left: 50%; translate: -50%; color: var(--texte); }
+.qibla__cadran span:nth-child(2) { right: 14px; top: 50%; translate: 0 -50%; }
+.qibla__cadran span:nth-child(3) { bottom: 8px; left: 50%; translate: -50%; }
+.qibla__cadran span:nth-child(4) { left: 14px; top: 50%; translate: 0 -50%; }
+.qibla__cadran svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--accent); stroke: none; }
+.qibla__etat { margin: 0 0 14px; max-width: 32ch; }
+@media (min-width: 860px) { .prieres { grid-template-columns: 1.2fr 1fr; gap: 64px; } }
+
+/* Zikr */
+.zikr { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.zikr__arabe { margin: 12px 0 0; font-family: var(--arabe); font-size: clamp(1.9rem, 8vw, 2.6rem); line-height: 1.7; }
+.zikr__sens { margin: 0 0 22px; color: var(--texte-doux); }
+.zikr__bouton { --part: 0; display: grid; place-content: center; width: min(280px, 72vw); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--texte); touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(closest-side, var(--creux) 91%, transparent 91.5%), conic-gradient(var(--or) calc(var(--part) * 1turn), var(--trait) 0); transition: transform .12s; }
+.zikr__bouton:active { transform: scale(.97); }
+.zikr__bouton b { font-family: var(--titre); font-weight: 600; font-size: 5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.zikr__bouton small { margin-top: 6px; font-size: 1rem; color: var(--texte-doux); }
+.zikr__but { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 26px 0 14px; }
+
+/* Galerie */
+.galerie { columns: 2 260px; column-gap: 14px; }
+.galerie figure { margin: 0 0 18px; break-inside: avoid; }
+.galerie img { width: 100%; border-radius: 18px; }
+.galerie figcaption { margin-top: 6px; font-size: .92rem; color: var(--texte-doux); }
+
+/* Le livre : les vraies pages, écrites à la main */
+.filtres--lire { margin-top: 20px; padding-bottom: 8px; }
+.livre { display: grid; gap: 14px; max-width: 760px; margin-top: 16px; }
+.livre__page { position: relative; overflow: hidden; border-radius: 12px; background: var(--creux); aspect-ratio: 1000 / 1310; }
+.livre__page.la:not(.livre__page--d, .livre__page--g) { aspect-ratio: auto; }
+.livre__page span { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; color: var(--texte-doux); }
+.livre__page.la span { display: none; }
+.livre__page img { position: relative; width: 100%; height: auto; opacity: 0; transition: opacity .3s; }
+.livre__page.la img { opacity: 1; }
+/* Livre photographié ouvert : on montre une page à la fois. */
+.livre__page--d, .livre__page--g { aspect-ratio: 718 / 1020; }
+.livre__page--d img, .livre__page--g img { position: absolute; top: -12.5%; width: 230%; max-width: none; }
+.livre__page--d img { left: -115%; }
+.livre__page--g img { left: -15%; }
+
 /* Le texte d'un khassaïde */
 .khassaide { margin-top: 28px; max-width: 660px; font-family: var(--arabe); font-size: clamp(1.55rem, 6.4vw, 2rem); line-height: 2.05; text-align: center; }
 .khassaide__bloc { content-visibility: auto; contain-intrinsic-size: auto calc(var(--l) * 3.6rem); }

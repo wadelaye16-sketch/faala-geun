@@ -23,7 +23,7 @@ const PRECACHE = [];                     // rempli par build.js
 /* Indispensables : si l'un manque, l'installation échoue et l'ancienne
    version reste en place — mieux qu'une application cassée hors ligne. */
 const COEUR = [
-  './', './index.html', './assets/css/style.css', './assets/js/app.js',
+  './', './index.html', './assets/css/style.css', './assets/js/outils.js', './assets/js/app.js',
   './data/contenu.js', './manifest.webmanifest'
 ];
 

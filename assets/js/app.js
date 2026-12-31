@@ -5,7 +5,7 @@
 
 'use strict';
 
-const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole', 'biographie', 'lire', 'dahira'];
+const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole', 'biographie', 'lire', 'dahira', 'prieres', 'zikr', 'magal', 'apprendre', 'galerie'];
 const MOIS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
                    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -340,6 +340,7 @@ function carteVideo(v, i) {
       <div class="carte__pied">
         ${v.categorie ? `<span class="etiquette">${esc(v.categorie)}</span>` : ''}
         ${v.date ? `<span class="meta">${esc(dateLongue(v.date))}</span>` : ''}
+        ${partage(v.titre, /^https?:/.test(v.fichier) ? v.fichier : SITE() + '#/videos')}
       </div>
     </div>
   </article>`;
@@ -406,6 +407,7 @@ function carteEvent(e) {
       ${personne}
       ${contexte}
       ${rebours ? `<span class="compte-rebours">${esc(rebours)}</span>` : ''}
+      ${passe ? '' : partage([e.titre, d && (e.estime ? 'vers le ' : 'le ') + dateLongue(e.date), e.lieu].filter(Boolean).join(', '), SITE() + '#/evenements')}
     </div>
   </article>`;
 }
@@ -541,7 +543,7 @@ let BIOGRAPHIES = {};
 let KHASSAIDES = null;
 
 /** Le texte écrit d'un morceau, quand on l'a. */
-const texteEcrit = a => KHASSAIDES?.textes.find(t => new RegExp(t.cle).test(nu(a.titre)));
+const texteEcrit = a => KHASSAIDES?.textes.find(t => t.cle && new RegExp(t.cle).test(nu(a.titre)));
 
 /** Les biographies à lire, sauf celle qui est ouverte. */
 function lignesBiographies(sauf) {
@@ -602,6 +604,7 @@ let accueilVu = false;
    ------------------------------------------------------------ */
 
 const pages = {
+  ...PAGES_OUTILS,      // assets/js/outils.js
 
   accueil() {
     const s = DATA.site;
@@ -631,6 +634,8 @@ const pages = {
     ${invitationParole()}
 
     ${comptesRebours()}
+
+    ${accueilOutils()}
 
     ${enAvant.length ? `<section class="section">
       <div class="section__tete"><h2>${esc(enAvant[0].categorie)}</h2><a href="#/videos">Tout voir →</a></div>
@@ -780,7 +785,8 @@ const pages = {
     const p = paroleDuJour();
     return `
     ${enTete('parole', 'La parole du jour', 'Mame Cheikh Ibra Fall')}
-    ${p ? `<img class="parole__affiche" src="${esc(p.image)}" width="1080" height="1350" alt="${esc(p.wo + ' — ' + p.fr)}">`
+    ${p ? `<img class="parole__affiche" src="${esc(p.image)}" width="1080" height="1350" alt="${esc(p.wo + ' — ' + p.fr)}">
+      <p class="parole__partage">${partage(`${p.wo}\n\n${p.fr}\n\nMame Cheikh Ibra Fall`, SITE() + '#/parole', 'Partager sur WhatsApp')}</p>`
         : messageVide('La parole du jour arrive bientôt, incha Allah.')}
     <div class="parole__reglage">${boutonParole()}</div>`;
   },
@@ -809,17 +815,21 @@ const pages = {
     const t = KHASSAIDES?.textes.find(x => x.id === sousPage());
     if (!t) return messageVide('Le texte arrive bientôt, incha Allah.');
     const pistes = DATA.audios.map((a, i) => ({ a, i })).filter(({ a }) => texteEcrit(a) === t);
+    const choix = [t.livre && ['livre', 'Le livre'], t.traduction && ['traduction', 'Traduction'], t.lignes && ['texte', 'Texte simple']].filter(Boolean);
+    // Sans réseau, le livre ne peut pas s'afficher : on montre le texte gardé dans l'appli.
+    const vu = choix.some(([c]) => c === onglet) ? onglet : !navigator.onLine && t.lignes ? 'texte' : choix[0][0];
     // Deux lignes par vers, vingt vers par bloc : l'écran ne dessine que les blocs visibles.
     const blocs = [];
-    for (let n = 0; n < t.lignes.length; n += 40) blocs.push(t.lignes.slice(n, n + 40));
+    for (let n = 0; vu === 'texte' && n < t.lignes.length; n += 40) blocs.push(t.lignes.slice(n, n + 40));
     return `
     <a class="bio__retour" href="#/musiques">← Musiques</a>
     <div class="page-tete"><h1>${esc(t.titre)}</h1><p>${esc(t.note)}</p></div>
     ${pistes.length ? `<div class="liste-pistes">${pistes.map(({ a, i }) => lignePiste(a, i)).join('')}</div>` : ''}
-    <article class="khassaide" lang="ar" dir="rtl">
+    ${choix.length > 1 ? `<div class="filtres filtres--lire">${choix.map(([c, n]) => `<button class="filtre ${c === vu ? 'actif' : ''}" data-onglet="${c}">${n}</button>`).join('')}</div>` : ''}
+    ${vu !== 'texte' ? livre(t[vu]) : `<article class="khassaide" lang="ar" dir="rtl">
       ${blocs.map(b => `<div class="khassaide__bloc" style="--l:${b.length}">${b.map((l, k) => `<p${k % 2 ? ' class="fin"' : ''}>${esc(l)}</p>`).join('')}</div>`).join('')}
     </article>
-    <p class="khassaide__source">Texte arabe : <a href="${esc(KHASSAIDES.source[1])}" target="_blank" rel="noopener">${esc(KHASSAIDES.source[0])}</a>. ${esc(t.controle)}</p>`;
+    <p class="khassaide__source">Texte arabe : <a href="${esc(KHASSAIDES.source[1])}" target="_blank" rel="noopener">${esc(KHASSAIDES.source[0])}</a>. ${esc(t.controle)}</p>`}`;
   },
 
   dahira() {
@@ -956,6 +966,7 @@ function afficher() {
 
   document.querySelectorAll('[data-route]').forEach(a =>
     a.classList.toggle('actif', !recherche && a.dataset.route === (route === 'lire' ? 'musiques' : route)));
+  apresAffichage(recherche ? '' : route);
   montrerTexte();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -1729,15 +1740,19 @@ document.addEventListener('click', e => {
 /* Biographies, textes et dahira : chargés après la première page, sans la retarder. */
 (async () => {
   const lire = f => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [vies, textes, dahira] = await Promise.all([lire('biographies'), lire('khassaides'), lire('dahira')]);
+  const [vies, textes, dahira, magal, lecons, galerie] = await Promise.all(
+    ['biographies', 'khassaides', 'dahira', 'magal', 'apprendre', 'galerie'].map(lire));
   BIOGRAPHIES = vies || {};
   KHASSAIDES = textes;
   DAHIRA = dahira;
+  MAGAL = magal;
+  LECONS = lecons;
+  GALERIE = galerie;
   montrerTexte();
   if (DAHIRA?.nom) noterVeilles();
   // On ne redessine pas sous les doigts de quelqu'un qui a déjà fait défiler la page.
   const route = routeCourante();
-  if (!recherche && (['biographie', 'lire', 'dahira'].includes(route) || (['accueil', 'musiques'].includes(route) && scrollY < 40))) afficher();
+  if (!recherche && (['biographie', 'lire', 'dahira', 'magal', 'apprendre', 'galerie'].includes(route) || (['accueil', 'musiques'].includes(route) && scrollY < 40))) afficher();
 })();
 
 (async () => {
