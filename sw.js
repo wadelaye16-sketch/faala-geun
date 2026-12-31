@@ -4,8 +4,8 @@
    1. L'application (pages, styles, scripts, images, contenu) est gardée
       sur l'appareil dès la première visite en ligne : elle s'ouvre
       sans réseau.
-   2. Les morceaux et vidéos ne sont pas téléchargés d'office (trop
-      lourds) : ils sont gardés automatiquement dès qu'on les écoute.
+   2. Les sons sont gardés par app.js dès l'ouverture de l'application installée
+      (ailleurs : dès qu'on les écoute). Les vidéos ne sont jamais prises d'office.
       Ils vivent dans un cache à part, qui survit aux mises à jour.
    3. Un morceau gardé est servi depuis l'appareil, y compris les
       demandes partielles (le lecteur avance par petits morceaux).

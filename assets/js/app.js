@@ -1065,7 +1065,7 @@ function jouerPiste(i) {
   }
 
   lecteur.index = i;
-  audio.src = a.fichier;
+  audio.src = sourceDe(a);
   audio.play().catch(err => console.warn('Lecture impossible :', err));
   garderSiPasDeja(a.fichier);   // écouter = garder sur le téléphone
 
@@ -1462,28 +1462,34 @@ const enCoursDeGarde = new Set();
    prochaine ouverture. sw.js relit ces parts (mêmes adresses « ?infos », « ?part= »). */
 const TAILLE_PART = 2 * 1024 * 1024;
 
+/* Adresses gardées en entier. Sert aux téléphones qui avaient déjà l'original (plus lourd) :
+   il continue de servir hors connexion tant que la copie légère n'est pas arrivée. */
+const gardes = new Set();
+const sourceDe = a => a.original && gardes.has(adresseComplete(a.original)) && !gardes.has(adresseComplete(a.fichier))
+  ? a.original : a.fichier;
+
 /** Garde le morceau sur le téléphone, en arrière-plan, s'il ne l'est pas déjà. */
-async function garderSiPasDeja(fichier) {
+async function garderSiPasDeja(fichier, discret = false) {
   if (!fichier || youtube(fichier) || !('caches' in window)) return;
   const url = adresseComplete(fichier);
   if (enCoursDeGarde.has(url)) return;
   enCoursDeGarde.add(url);
   try {
     const cache = await caches.open(CACHE_MEDIAS);
-    if (await cache.match(url)) return;              // gardé en entier par une version précédente
+    if (await cache.match(url)) return void gardes.add(url);              // gardé en entier par une version précédente
     // Demande au téléphone de ne pas effacer ce stockage quand il manque de place.
     navigator.storage?.persist?.();
 
     let infos = await cache.match(url + '?infos').then(r => r && r.json());
-    if (infos?.complet) return;
+    if (infos?.complet) return void gardes.add(url);
     const noter = () => cache.put(url + '?infos', new Response(JSON.stringify(infos)));
 
     for (let n = 0; !infos || n * infos.part < infos.taille; n++) {
       if (infos && await cache.match(`${url}?part=${n}`)) continue;
       const debut = n * TAILLE_PART;
-      const rep = await fetch(url, { headers: { Range: `bytes=${debut}-${debut + TAILLE_PART - 1}` } });
+      const rep = await fetch(url, { priority: 'low', headers: { Range: `bytes=${debut}-${debut + TAILLE_PART - 1}` } });
       if (rep.status !== 206) {                      // serveur sans tranches : d'un bloc
-        if (rep.ok) await cache.put(url, rep);
+        if (rep.ok) { await cache.put(url, rep); gardes.add(url); }
         return;
       }
       const taille = Number(rep.headers.get('Content-Range').split('/')[1]);
@@ -1498,7 +1504,8 @@ async function garderSiPasDeja(fichier) {
     }
     infos.complet = true;
     await noter();
-    messageBref('Son gardé : tu peux l\'écouter sans connexion', 3500);
+    gardes.add(url);
+    if (!discret) messageBref('Son gardé : tu peux l\'écouter sans connexion', 3500);
   } catch {
     // Sans gravité : la suite sera gardée à la prochaine ouverture.
   } finally {
@@ -1512,18 +1519,45 @@ async function effacerParts(cache, url) {
   }
 }
 
-/** Termine, un par un, les morceaux déjà écoutés mais pas encore gardés en entier. */
+/** Garde les sons, un par un, dès l'ouverture de l'application installée : du plus léger au plus lourd
+    pour que le premier soit prêt vite. Dans un simple navigateur, seulement ceux déjà commencés. */
+let gardeEnCours = false;
 async function reprendreLesGardes() {
-  if (!('caches' in window) || !navigator.onLine) return;
+  if (gardeEnCours || !('caches' in window) || !navigator.onLine) return;
+  gardeEnCours = true;
   try {
     const cache = await caches.open(CACHE_MEDIAS);
     const cles = new Set((await cache.keys()).map(r => r.url));
-    for (const a of DATA.audios) {
-      if (a.fichier && cles.has(adresseComplete(a.fichier) + '?infos')) await garderSiPasDeja(a.fichier);
+    const aGarder = DATA.audios.filter(a => a.fichier && !youtube(a.fichier));
+    for (const a of aGarder) {
+      if (!a.original) continue;
+      const url = adresseComplete(a.original);
+      if (cles.has(url) || (await cache.match(url + '?infos').then(r => r && r.json()))?.complet) gardes.add(url);
     }
-  } catch {}
+    const tout = estInstallee() && !navigator.connection?.saveData;   // « économiseur de données » respecté
+    const commence = a => [a.fichier, a.original].some(f => f && (cles.has(adresseComplete(f)) || cles.has(adresseComplete(f) + '?infos')));
+    const manquaient = aGarder.filter(a => !gardes.has(adresseComplete(a.fichier)));
+    for (const a of [...aGarder].sort((x, y) => (x.poids || 99) - (y.poids || 99))) {
+      if (!tout && !commence(a)) continue;
+      await garderSiPasDeja(a.fichier, true);
+      if (!a.original || !gardes.has(adresseComplete(a.fichier))) continue;
+      // La copie légère est là : l'ancienne, plus lourde, libère la place (sauf si on l'écoute).
+      const vieux = adresseComplete(a.original);
+      if (audio.src === vieux) continue;
+      await cache.delete(vieux);
+      await effacerParts(cache, vieux);
+      gardes.delete(vieux);
+    }
+    const nouveaux = manquaient.some(a => !cles.has(adresseComplete(a.fichier)) && gardes.has(adresseComplete(a.fichier)));
+    let dit = true; try { dit = localStorage.getItem('sons-gardes') === 'oui'; } catch {}
+    if (tout && nouveaux && !dit && aGarder.every(a => gardes.has(adresseComplete(a.fichier)))) {
+      try { localStorage.setItem('sons-gardes', 'oui'); } catch {}
+      messageBref('Tous les chants sont gardés : tu peux les écouter sans connexion', 4500);
+    }
+  } catch {
+  } finally { gardeEnCours = false; }
 }
-window.addEventListener('load', () => setTimeout(reprendreLesGardes, 3000));
+window.addEventListener('load', () => setTimeout(reprendreLesGardes, 1000));
 window.addEventListener('online', reprendreLesGardes);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reprendreLesGardes(); });
 
