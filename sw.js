@@ -30,14 +30,16 @@ const COEUR = [
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(COEUR);
+    // Toujours demander au serveur : la copie du navigateur peut avoir
+    // 10 minutes de retard, et elle serait gardée jusqu'à la version suivante.
+    await cache.addAll(COEUR.map(u => new Request(u, { cache: 'reload' })));
 
     // Le reste (images, icônes) : au mieux, sans bloquer l'installation.
     await Promise.all(PRECACHE
       .filter(u => !COEUR.includes(u))
       .map(async u => {
         try {
-          const r = await fetch(u);
+          const r = await fetch(u, { cache: 'no-cache' });   // inchangé : rien n'est retéléchargé
           if (r.ok) await cache.put(u, r);
         } catch {}
       }));
@@ -80,7 +82,7 @@ self.addEventListener('fetch', e => {
   if (url.pathname.endsWith('contenu.js')) {
     e.respondWith(
       reseauOuCopie(
-        fetch(req).then(rep => {
+        fetch(req.url, { cache: 'no-cache' }).then(rep => {
           const copie = rep.clone();
           caches.open(VERSION).then(c => c.put(req, copie));
           return rep;

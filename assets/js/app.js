@@ -1080,6 +1080,8 @@ btnBoucle.onclick = () => {
 majModes();
 document.getElementById('player-close').onclick = () => {
   audio.pause();
+  audio.removeAttribute('src');   // un son resté ouvert bloque l'arrivée d'une nouvelle version
+  audio.load();
   elPlayer.hidden = true;
   document.body.classList.remove('avec-lecteur');
   lecteur.index = -1;
@@ -1226,6 +1228,31 @@ window.addEventListener('appinstalled', () => { btnInstall.hidden = true; });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () =>
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW :', e)));
+
+  /* Une nouvelle version s'affiche toute seule, sans fermer l'application.
+     Mais jamais au milieu d'une écoute (lecteur ouvert), d'une vidéo, d'une
+     recherche ou d'une lecture : elle attend que la personne ait fini. */
+  let nouvelleVersion = false;
+  const occupe = () => !elPlayer.hidden || !modal.hidden || recherche || notifEnCours
+    || document.querySelector('.voile');
+  const afficherNouvelleVersion = () => {
+    if (nouvelleVersion && !occupe()) { nouvelleVersion = false; location.reload(); }
+  };
+
+  if (navigator.serviceWorker.controller) {        // pas à la toute première visite
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      nouvelleVersion = true;
+      if (window.scrollY < 300) afficherNouvelleVersion();
+    });
+  }
+  window.addEventListener('hashchange', () => setTimeout(afficherNouvelleVersion));
+  document.addEventListener('visibilitychange', () => {
+    // Sur iPhone, l'application se rouvre sans se recharger : on vérifie ici.
+    if (!document.hidden) {
+      navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+    }
+    afficherNouvelleVersion();
+  });
 }
 
 /* ------------------------------------------------------------
