@@ -5,7 +5,7 @@
 
 'use strict';
 
-const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole', 'biographie'];
+const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole', 'biographie', 'lire', 'dahira'];
 const MOIS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
                    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -20,6 +20,9 @@ const filtreActif = { videos: 'Tout', musiques: 'Tout', boutique: 'Tout' };
 
 /** Terme de recherche courant */
 let recherche = '';
+
+/** Texte sans accents ni majuscules, pour reconnaître un titre. */
+const nu = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /* Hors ligne : morceaux gardés sur l'appareil.
    CACHE_MEDIAS doit rester identique à celui du service worker (sw.js). */
@@ -181,6 +184,10 @@ const FETES = [
 ];
 
 const JOUR_MS = 864e5;
+const SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+
+/** La page du dahira (data/dahira.json). Tant que son nom est vide, elle reste cachée. */
+let DAHIRA = null;
 
 /** Les dates de toutes les fêtes, de l'an passé aux 13 mois à venir : « jour/mois » → [« 2027-01-05 »…]. */
 function datesLunaires(calendrier) {
@@ -203,7 +210,6 @@ function completerAgenda() {
     if (calendrier.resolvedOptions().calendar !== 'islamic-umalqura') return;
   } catch { return; }          // vieux téléphone : l'agenda reste tel qu'il est saisi
 
-  const nu = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const liste = DATA.evenements.map(e => ({ ...e }));   // on ne touche jamais au contenu saisi
 
@@ -227,6 +233,28 @@ function completerAgenda() {
     }
   }
   DATA.evenements = liste;
+  noterVeilles();
+}
+
+/* La veille d'un événement, le message de 20 h le rappelle. C'est le service
+   worker qui l'affiche, même application fermée : on lui laisse la liste. */
+async function noterVeilles() {
+  if (!('caches' in window)) return;
+  const jour = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const debut = jour(new Date());
+  const liste = DATA.evenements.filter(e => e.date && e.date >= debut)
+    .map(e => ({ date: String(e.date).slice(0, 10), titre: e.titre, lieu: e.lieu || '', heure: e.heure || '', estime: !!e.estime, page: 'evenements' }));
+
+  // Les rencontres du dahira reviennent chaque semaine : les six mois à venir.
+  if (DAHIRA?.nom) for (const r of DAHIRA.rencontres || []) {
+    const n = SEMAINE.indexOf(nu(r.jour));
+    if (n < 0) continue;
+    for (let k = 0; k < 183; k++) {
+      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + k);
+      if (d.getDay() === n) liste.push({ date: jour(d), titre: r.nom || `Rencontre : ${DAHIRA.nom}`, lieu: r.lieu || DAHIRA.lieu || '', heure: r.heure || '', page: 'dahira' });
+    }
+  }
+  try { await (await caches.open(CACHE_MEDIAS)).put('veilles.json', new Response(JSON.stringify(liste))); } catch {}
 }
 
 /* ------------------------------------------------------------
@@ -508,6 +536,40 @@ const LECTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5l14 
 /** La vie de Mame Cheikh Ibrahima Fall (data/biographie.json). */
 let BIOGRAPHIE = null;
 
+/** Les autres biographies (data/biographies.json) et les textes des khassaïdes (data/khassaides.json). */
+let BIOGRAPHIES = {};
+let KHASSAIDES = null;
+
+/** Le texte écrit d'un morceau, quand on l'a. */
+const texteEcrit = a => KHASSAIDES?.textes.find(t => new RegExp(t.cle).test(nu(a.titre)));
+
+/** Les biographies à lire, sauf celle qui est ouverte. */
+function lignesBiographies(sauf) {
+  const toutes = [[null, BIOGRAPHIE], ...Object.entries(BIOGRAPHIES)].filter(([id, b]) => b && id !== sauf);
+  return toutes.map(([id, b]) => `<a class="vie" href="#/biographie${id ? '/' + id : ''}">
+    ${b.image ? `<img src="${esc(b.image)}" alt="" loading="lazy">` : '<span class="vie__logo"></span>'}
+    <span><strong>${esc(b.titre)}</strong><small>${esc(b.court || '')}</small></span></a>`).join('');
+}
+
+/** Compte à rebours : le Grand Magal en grand, puis les trois prochaines grandes dates. */
+function comptesRebours() {
+  const minuit = new Date(); minuit.setHours(0, 0, 0, 0);
+  const dates = DATA.evenements
+    .filter(e => FETES.some(f => f.cle.test(nu(e.titre))) || /magal/.test(nu(e.titre)))
+    .map(e => ({ e, jours: e.date ? Math.round((versDate(e.date) - minuit) / JOUR_MS) : -1 }))
+    .filter(x => x.jours >= 0)
+    .sort((a, b) => a.jours - b.jours);
+  if (!dates.length) return '';
+  const grand = dates.find(x => /grand magal/.test(nu(x.e.titre))) || dates[0];
+  const nom = e => esc(String(e.titre).replace(/\s*\b20\d\d\b/, ''));
+  const quand = e => `${e.estime ? 'vers le ' : 'le '}${esc(dateLongue(e.date))}`;
+  const nombre = ({ e, jours }) => jours === 0 ? (e.estime ? 'Ces jours-ci' : "Aujourd'hui") : `<b>${jours}</b> jour${jours > 1 ? 's' : ''}`;
+  return `<section class="section decompte">
+    <a class="decompte__grand" href="#/evenements"><h2>${nom(grand.e)}</h2><p class="decompte__n">${nombre(grand)}</p><p>${quand(grand.e)}</p></a>
+    <ul>${dates.filter(x => x !== grand).slice(0, 3).map(x => `<li><span><strong>${nom(x.e)}</strong><small>${quand(x.e)}</small></span><span class="decompte__n">${nombre(x)}</span></li>`).join('')}</ul>
+  </section>`;
+}
+
 /* Portrait d'accueil : la photo de couverture choisie dans l'espace de
    gestion, avec les cinq barres du logo qui dansent sur son bord. */
 function portrait(site) {
@@ -568,6 +630,8 @@ const pages = {
 
     ${invitationParole()}
 
+    ${comptesRebours()}
+
     ${enAvant.length ? `<section class="section">
       <div class="section__tete"><h2>${esc(enAvant[0].categorie)}</h2><a href="#/videos">Tout voir →</a></div>
       <div class="grille">${enAvant.map((v) => carteVideo(v, DATA.videos.indexOf(v))).join('')}</div>
@@ -586,6 +650,16 @@ const pages = {
     ${prochains.length ? `<section class="section">
       <div class="section__tete"><h2>Prochains événements</h2><a href="#/evenements">Tout voir →</a></div>
       ${prochains.map(carteEvent).join('')}
+    </section>` : ''}
+
+    ${DAHIRA?.nom ? `<section class="section">
+      <div class="section__tete"><h2>Notre dahira</h2></div>
+      <a class="vie" href="#/dahira"><span class="vie__logo"></span><span><strong>${esc(DAHIRA.nom)}</strong><small>Lieu, rencontres et contact</small></span></a>
+    </section>` : ''}
+
+    ${lignesBiographies() ? `<section class="section">
+      <div class="section__tete"><h2>Biographies</h2></div>
+      <div class="vies">${lignesBiographies()}</div>
     </section>` : ''}
 
     ${actus.length ? `<section class="section">
@@ -630,7 +704,12 @@ const pages = {
       : messageVide(
           recherche ? `Aucun audio ne correspond à « ${esc(recherche)} ».`
           : DATA.audios.length ? 'Aucun audio dans cette catégorie.'
-          : 'Les khassaïdes arrivent bientôt, incha Allah.')}`;
+          : 'Les khassaïdes arrivent bientôt, incha Allah.')}
+    ${KHASSAIDES ? `<section class="section">
+      <div class="section__tete"><h2>Lire les khassaïdes</h2></div>
+      <div class="vies">${KHASSAIDES.textes.map(t => `<a class="vie" href="#/lire/${esc(t.id)}">
+        <span class="vie__arabe" lang="ar" dir="rtl">${esc(t.arabe)}</span><span><strong>${esc(t.titre)}</strong><small>${esc(t.note)}</small></span></a>`).join('')}</div>
+    </section>` : ''}`;
   },
 
   boutique() {
@@ -707,19 +786,59 @@ const pages = {
   },
 
   biographie() {
-    const b = BIOGRAPHIE;
+    const id = sousPage();
+    const b = id ? BIOGRAPHIES[id] : BIOGRAPHIE;
     if (!b) return messageVide('La biographie arrive bientôt, incha Allah.');
     return `
     <a class="bio__retour" href="#/accueil">← Accueil</a>
     <div class="page-tete"><h1>${esc(b.titre)}</h1><p>${esc(b.sous)}</p></div>
     <article class="bio">
-      <figure class="bio__photo"><img src="${esc(b.image)}" alt="${esc(b.titre)}" width="765" height="1071"><figcaption>${esc(b.legende)}</figcaption></figure>
+      ${b.image ? `<figure class="bio__photo"><img src="${esc(b.image)}" alt="${esc(b.titre)}" width="${(b.taille || [765])[0]}" height="${(b.taille || [0, 1071])[1]}"><figcaption>${esc(b.legende)}</figcaption></figure>` : ''}
       <dl class="bio__reperes">${b.reperes.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
-      ${b.parties.map(p => `<section><h2>${esc(p.titre)}</h2>
+      ${b.parties.map(p => `<section><h2>${esc(p.titre)}</h2>${p.dates ? `<p class="bio__dates">${esc(p.dates)}</p>` : ''}
         ${p.textes.map(t => `<p>${esc(t)}</p>`).join('')}
         ${p.liste ? `<ol>${p.liste.map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : ''}</section>`).join('')}
       <footer><p>${esc(b.note)}</p>
         <p>Sources : ${b.sources.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' ; ')}.</p></footer>
+    </article>
+    ${lignesBiographies(id || null) ? `<section class="section"><div class="section__tete"><h2>Lire aussi</h2></div><div class="vies">${lignesBiographies(id || null)}</div></section>` : ''}`;
+  },
+
+  /* Le texte d'un khassaïde, à suivre pendant l'écoute : le lecteur reste en bas. */
+  lire() {
+    const t = KHASSAIDES?.textes.find(x => x.id === sousPage());
+    if (!t) return messageVide('Le texte arrive bientôt, incha Allah.');
+    const pistes = DATA.audios.map((a, i) => ({ a, i })).filter(({ a }) => texteEcrit(a) === t);
+    // Deux lignes par vers, vingt vers par bloc : l'écran ne dessine que les blocs visibles.
+    const blocs = [];
+    for (let n = 0; n < t.lignes.length; n += 40) blocs.push(t.lignes.slice(n, n + 40));
+    return `
+    <a class="bio__retour" href="#/musiques">← Musiques</a>
+    <div class="page-tete"><h1>${esc(t.titre)}</h1><p>${esc(t.note)}</p></div>
+    ${pistes.length ? `<div class="liste-pistes">${pistes.map(({ a, i }) => lignePiste(a, i)).join('')}</div>` : ''}
+    <article class="khassaide" lang="ar" dir="rtl">
+      ${blocs.map(b => `<div class="khassaide__bloc" style="--l:${b.length}">${b.map((l, k) => `<p${k % 2 ? ' class="fin"' : ''}>${esc(l)}</p>`).join('')}</div>`).join('')}
+    </article>
+    <p class="khassaide__source">Texte arabe : <a href="${esc(KHASSAIDES.source[1])}" target="_blank" rel="noopener">${esc(KHASSAIDES.source[0])}</a>. ${esc(t.controle)}</p>`;
+  },
+
+  dahira() {
+    const d = DAHIRA;
+    if (!d?.nom) return messageVide('La page du dahira arrive bientôt, incha Allah.');
+    const tel = String(d.whatsapp || '').replace(/\D/g, '');
+    return `
+    <div class="page-tete"><h1>${esc(d.nom)}</h1>${d.presentation ? `<p>${esc(d.presentation)}</p>` : ''}</div>
+    <article class="bio">
+      ${d.photo ? `<figure class="bio__photo"><img src="${esc(d.photo)}" alt="${esc(d.nom)}"></figure>` : ''}
+      <dl class="bio__reperes">
+        ${d.lieu ? `<div><dt>Lieu</dt><dd>${esc(d.lieu)}</dd></div>` : ''}
+        ${(d.rencontres || []).map(r => `<div><dt>${esc(r.jour)}</dt><dd>${esc([r.nom || 'Rencontre', r.heure, r.lieu].filter(Boolean).join(' · '))}</dd></div>`).join('')}
+        ${d.contact ? `<div><dt>Contact</dt><dd>${esc(d.contact)}</dd></div>` : ''}
+      </dl>
+      <p class="hero__actions dahira__actions">
+        ${tel ? `<a class="btn btn--gold" href="https://wa.me/${tel}" target="_blank" rel="noopener">Écrire sur WhatsApp</a>` : ''}
+        ${d.lieu ? `<a class="btn btn--ligne" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(d.lieu)}" target="_blank" rel="noopener">Voir sur la carte</a>` : ''}
+      </p>
     </article>`;
   },
 
@@ -779,9 +898,12 @@ const pages = {
    ------------------------------------------------------------ */
 
 function routeCourante() {
-  const r = location.hash.replace(/^#\/?/, '').split('?')[0];
+  const r = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
   return ROUTES.includes(r) ? r : 'accueil';
 }
+
+/** « touba » dans #/biographie/touba. */
+const sousPage = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/')[1] || '';
 
 /* Mouvement des pages : le titre se lève, puis chaque élément arrive quand
    il entre à l'écran. Rien n'est caché si le navigateur ne sait pas le
@@ -826,13 +948,15 @@ function afficher() {
   accueilVu = true;
 
   // Un filtre ou une recherche ne rejoue pas l'arrivée de la page.
-  if (!recherche && route !== derniereRoute) animerPage();
-  derniereRoute = recherche ? null : route;
+  const adresse = route + '/' + sousPage();
+  if (!recherche && adresse !== derniereRoute) animerPage();
+  derniereRoute = recherche ? null : adresse;
   const hero = app.querySelector('.hero');
   if (hero && animable) veilleuse.observe(hero);
 
   document.querySelectorAll('[data-route]').forEach(a =>
-    a.classList.toggle('actif', !recherche && a.dataset.route === route));
+    a.classList.toggle('actif', !recherche && a.dataset.route === (route === 'lire' ? 'musiques' : route)));
+  montrerTexte();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -889,8 +1013,17 @@ function jouerPiste(i) {
   document.getElementById('player-artist').textContent = a.artiste || a.categorie || '';
   document.getElementById('player-cover').src = a.affiche || 'assets/logo/logo-sur-vert.svg';
 
+  montrerTexte();
   annoncerAuTelephone(a);
   majPistes();
+}
+
+/** « Lire le texte », dans le lecteur, quand le morceau en cours a son texte. */
+function montrerTexte() {
+  const t = DATA.audios[lecteur.index] && texteEcrit(DATA.audios[lecteur.index]);
+  const lien = document.getElementById('player-lire');
+  lien.hidden = !t || (routeCourante() === 'lire' && sousPage() === t.id);   // déjà sous les yeux
+  if (t) lien.href = '#/lire/' + t.id;
 }
 
 /* Fiche transmise au téléphone : c'est elle qui s'affiche sur l'écran
@@ -1591,6 +1724,20 @@ document.addEventListener('click', e => {
   // L'accueil déjà affiché : la photo devient touchable, sans redessiner la page.
   const photo = app.querySelector('div.portrait');
   if (photo) photo.outerHTML = portrait(DATA.site);
+})();
+
+/* Biographies, textes et dahira : chargés après la première page, sans la retarder. */
+(async () => {
+  const lire = f => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [vies, textes, dahira] = await Promise.all([lire('biographies'), lire('khassaides'), lire('dahira')]);
+  BIOGRAPHIES = vies || {};
+  KHASSAIDES = textes;
+  DAHIRA = dahira;
+  montrerTexte();
+  if (DAHIRA?.nom) noterVeilles();
+  // On ne redessine pas sous les doigts de quelqu'un qui a déjà fait défiler la page.
+  const route = routeCourante();
+  if (!recherche && (['biographie', 'lire', 'dahira'].includes(route) || (['accueil', 'musiques'].includes(route) && scrollY < 40))) afficher();
 })();
 
 (async () => {

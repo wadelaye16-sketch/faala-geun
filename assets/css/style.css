@@ -35,6 +35,7 @@
   --tabbar-h: 78px;         /* barre flottante, marge du bas comprise */
   --titre: "Reem Kufi", Outfit, "Segoe UI", system-ui, sans-serif;   /* les grands titres */
   --police: Outfit, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --arabe: "Amiri", "Geeza Pro", "Noto Naskh Arabic", "Traditional Arabic", serif;   /* les khassaïdes */
   --sortie: cubic-bezier(.22, 1, .36, 1);
 }
 
@@ -197,6 +198,42 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .bio footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--trait); }
 .bio footer p { font-size: .92rem; color: var(--texte-doux); }
 .bio footer a { color: var(--lien); overflow-wrap: anywhere; }
+.bio .bio__dates { margin-top: -4px; color: var(--accent); font-weight: 700; }
+.bio .dahira__actions { margin: 26px 0 0; }
+
+/* Une vie, un texte ou le dahira, à ouvrir */
+.vies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.vie { display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 18px 12px 12px; border-radius: 22px; background: var(--creux); transition: background .2s; }
+.vie img, .vie__logo, .vie__arabe { flex: none; width: 68px; height: 68px; border-radius: 14px; }
+.vie img { object-fit: cover; object-position: 50% 8%; }
+.vie__logo { background: var(--vignette) center / 58% no-repeat var(--fond); }
+.vie__arabe { display: grid; place-items: center; padding: 4px; background: var(--fond); color: var(--accent); font: 700 1.12rem/1.35 var(--arabe); text-align: center; }
+.vie strong, .vie small { display: block; }
+.vie strong { font-size: 1.08rem; line-height: 1.3; }
+.vie small { margin-top: 3px; font-size: .92rem; line-height: 1.4; color: var(--texte-doux); }
+@media (hover: hover) { .vie:hover { background: var(--trait); } }
+
+/* Compte à rebours */
+.decompte { display: grid; gap: 8px 48px; padding: 24px; border-radius: 24px; background: var(--creux); }
+.decompte h2 { font-family: var(--titre); font-weight: 600; font-size: 1.45rem; word-spacing: .1em; letter-spacing: 0; }
+.decompte p { margin: 0; color: var(--texte-doux); }
+.decompte__n { white-space: nowrap; color: var(--texte); font-weight: 700; }
+.decompte__n b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.decompte__grand .decompte__n { margin: 8px 0 4px; font-size: 1.3rem; color: var(--texte); }
+.decompte__grand b { font-family: var(--titre); font-weight: 600; font-size: clamp(4.2rem, 20vw, 6.4rem); line-height: 1; }
+.decompte ul { list-style: none; margin: 0; padding: 0; align-self: center; }
+.decompte li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid var(--trait); }
+.decompte li small { display: block; color: var(--texte-doux); font-size: .9rem; }
+@media (min-width: 760px) { .decompte { grid-template-columns: 1fr 1.2fr; padding: 32px; } .decompte li:first-child { border-top: 0; } }
+
+/* Le texte d'un khassaïde */
+.khassaide { margin-top: 28px; max-width: 660px; font-family: var(--arabe); font-size: clamp(1.55rem, 6.4vw, 2rem); line-height: 2.05; text-align: center; }
+.khassaide__bloc { content-visibility: auto; contain-intrinsic-size: auto calc(var(--l) * 3.6rem); }
+.khassaide p { margin: 0; }
+.khassaide .fin { margin-bottom: .5em; padding-bottom: .5em; border-bottom: 1px solid var(--trait); }
+.khassaide__source { margin-top: 28px; max-width: 660px; font-size: .92rem; color: var(--texte-doux); }
+.khassaide__source a { color: var(--lien); text-decoration: underline; text-underline-offset: 3px; }
+.player__lire { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--lien); font-weight: 700; font-size: .92rem; }
 /* La voix : les barres du logo, posées sur le bord du portrait. */
 .voix { position: absolute; left: -20px; bottom: 12px; width: 56px; height: 56px; padding: 14px 12px; border-radius: 20px; background: var(--surface); box-shadow: var(--ombre); display: flex; align-items: flex-end; justify-content: space-between; }
 .voix i { width: 4.5px; height: calc(100% * var(--h)); border-radius: 3px; background: var(--texte); transform-origin: bottom; }

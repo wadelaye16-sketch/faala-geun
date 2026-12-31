@@ -124,13 +124,34 @@ self.addEventListener('push', e => {
       lang: 'wo',
       tag: 'parole'
     });
+    await annoncerDemain();
   })());
 });
+
+/* La veille d'un événement : un second message, d'après la liste laissée par
+   l'application à sa dernière ouverture (noterVeilles dans app.js). */
+async function annoncerDemain() {
+  try {
+    const rep = await (await caches.open(MEDIAS)).match('veilles.json');
+    if (!rep) return;
+    const demain = new Date(Date.now() + 864e5).toISOString().slice(0, 10);   // heure de Dakar
+    const liste = (await rep.json()).filter(e => e.date === demain);
+    if (!liste.length) return;
+    await self.registration.showNotification('Demain, incha Allah', {
+      body: liste.map(e => [e.titre, e.lieu, e.heure].filter(Boolean).join(' · ')
+        + (e.estime ? '\nDate à confirmer selon la lune.' : '')).join('\n'),
+      icon: './assets/icons/icon-192.png',
+      lang: 'fr',
+      tag: 'veille',
+      data: { page: liste[0].page }
+    });
+  } catch {}
+}
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil((async () => {
-    const adresse = new URL('./index.html#/parole', self.registration.scope).href;
+    const adresse = new URL('./index.html#/' + (e.notification.data?.page || 'parole'), self.registration.scope).href;
     for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
       try { await c.focus(); await c.navigate(adresse); return; } catch {}
     }
