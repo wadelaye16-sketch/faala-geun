@@ -98,7 +98,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 [data-theme="clair"] .brand__logo, [data-theme="clair"] .footer__logo { content: url("../logo/logo-sur-clair.svg"); }
 .brand__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .brand__text strong { font-family: var(--titre); font-weight: 600; font-size: 1.08rem; letter-spacing: .01em; word-spacing: .14em; white-space: nowrap; }
-.brand__text small { font-size: .78rem; color: var(--texte-doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand__text small { font-size: .78rem; line-height: 1.2; color: var(--texte-doux); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (max-width: 350px) { .topbar .brand__text small { font-size: .7rem; } }
 
 .nav-desktop { display: none; margin-left: auto; }
 .nav-desktop a { position: relative; padding: 12px 11px; font-size: .95rem; color: var(--texte-doux); transition: color .2s; }
