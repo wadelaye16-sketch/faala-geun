@@ -17,15 +17,15 @@
   --encre: #15120E;         /* texte posé sur l'or */
   --or: #E0AE4A;
 
-  --fond: #FFFFFF;
-  --surface: #FFFFFF;
-  --creux: #F6F4F0;
-  --trait: #E9E6DF;
-  --texte: #15120E;
-  --texte-doux: #67625A;
+  --fond: #E4DAC6;
+  --surface: #EFE7D7;
+  --creux: #D8CCB4;
+  --trait: #C6B99E;
+  --texte: #1B150C;
+  --texte-doux: #524838;
   --lien: #15120E;
-  --accent: #8A5E12;        /* l'or, assombri pour rester lisible sur blanc */
-  --sur-noir: #FFFFFF;
+  --accent: #6B4607;        /* l'or, assombri pour rester lisible sur le sable */
+  --sur-noir: #F8F1E2;
   --ombre: 0 8px 30px rgba(40, 30, 10, .13), 0 1px 3px rgba(40, 30, 10, .08);
 
   --r: 24px;

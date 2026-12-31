@@ -1390,11 +1390,11 @@ champRecherche.addEventListener('input', () => {
 function appliquerTheme(t) {
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]')
-    .setAttribute('content', t === 'sombre' ? '#0B0907' : '#FFFFFF');
+    .setAttribute('content', t === 'sombre' ? '#0B0907' : '#E4DAC6');
   try { localStorage.setItem('theme-choisi', t); } catch {}
 }
 
-/* Le site est noir et or pour tout le monde ; la version blanche reste un
+/* Le site est noir et or pour tout le monde ; la version sable reste un
    choix, avec le bouton en forme de lune. */
 appliquerTheme((() => {
   try { return localStorage.getItem('theme-choisi'); } catch { return null; }
