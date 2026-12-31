@@ -9,6 +9,11 @@
 /** Textes et listes chargés après la première page (data/*.json). */
 let GALERIE = null;
 
+const garde = {
+  lire(cle, defaut) { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } },
+  ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch {} }
+};
+
 /* ---------------- Zikr ---------------- */
 
 const ZIKRS = [
