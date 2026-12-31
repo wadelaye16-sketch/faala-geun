@@ -107,7 +107,7 @@ window.CONTENU = {
       "lieu": "Touba",
       "description": "Le plus grand rassemblement mouride de l'année : 18 Safar 1448.",
       "personne": "Cheikh Ahmadou Bamba",
-      "contexte": "Le Grand Magal commémore le retour de Cheikh Ahmadou Bamba de son exil, imposé par le pouvoir colonial.\n\nChaque année, il réunit des millions de fidèles à Touba. Pour 2026, plus de 6 millions de visiteurs étaient annoncés.\n\nUne démarche est engagée pour faire inscrire le Grand Magal de Touba au patrimoine de l'UNESCO."
+      "contexte": "Le Grand Magal commémore le départ en exil de Cheikh Ahmadou Bamba, en 1895, imposé par le pouvoir colonial.\n\nChaque année, il réunit des millions de fidèles à Touba. Pour 2026, plus de 6 millions de visiteurs étaient annoncés.\n\nUne démarche est engagée pour faire inscrire le Grand Magal de Touba au patrimoine de l'UNESCO."
     },
     {
       "titre": "Gamou (Mawlid) 2026",
@@ -145,7 +145,7 @@ window.CONTENU = {
       "lieu": "Touba",
       "description": "Prochain Grand Magal, le 18 Safar 1449. La date exacte dépend de l'observation de la lune.",
       "personne": "Cheikh Ahmadou Bamba",
-      "contexte": "Le Grand Magal commémore le retour de Cheikh Ahmadou Bamba de son exil, imposé par le pouvoir colonial.\n\nLa date de 2027 est estimée par des calculs astronomiques ; elle sera confirmée à l'approche de l'événement, après observation du croissant lunaire."
+      "contexte": "Le Grand Magal commémore le départ en exil de Cheikh Ahmadou Bamba, en 1895, imposé par le pouvoir colonial.\n\nLa date de 2027 est estimée par des calculs astronomiques ; elle sera confirmée à l'approche de l'événement, après observation du croissant lunaire."
     }
   ],
   "actualites": [
