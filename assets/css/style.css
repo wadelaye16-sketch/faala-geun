@@ -258,6 +258,16 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .galerie img { width: 100%; border-radius: 18px; }
 .galerie figcaption { margin-top: 6px; font-size: .92rem; color: var(--texte-doux); }
 
+/* L'écran d'ouverture */
+.ouvre { overflow: hidden; }
+.ouverture { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 22px; width: 100%; border: 0; background: #0B0907; color: #F6EFE0; font: inherit; cursor: pointer; transition: opacity .4s; -webkit-tap-highlight-color: transparent; }
+.ouverture:focus-visible { outline: none; }
+.ouverture.part { opacity: 0; pointer-events: none; }
+.ouverture__voix { display: flex; align-items: flex-end; gap: 10px; height: 110px; }
+.ouverture__voix i { width: 14px; height: calc(100% * var(--h)); border-radius: 7px 7px 2px 2px; background: linear-gradient(#F3D68A, #C99532); transform-origin: bottom; animation: danse var(--d) ease-in-out infinite alternate; }
+.ouverture strong { font-family: var(--titre); font-weight: 600; font-size: 2rem; letter-spacing: .02em; word-spacing: .14em; }
+.ouverture__mot { font-size: 1.05rem; color: #CDBF9F; }
+
 /* Mame Cheikh Ibra Fall, sur l'accueil */
 .mame-cheikh h3 { font-family: var(--titre); font-weight: 600; font-size: 1.25rem; }
 .mame-cheikh .vies + .section__tete, .mame-cheikh .grille + .section__tete, .mame-cheikh .rail + .section__tete { margin-top: 32px; }
