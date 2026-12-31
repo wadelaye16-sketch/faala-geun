@@ -261,6 +261,7 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 /* L'écran d'ouverture */
 .ouvre { overflow: hidden; }
 .ouverture { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 22px; width: 100%; border: 0; background: #0B0907; color: #F6EFE0; font: inherit; cursor: pointer; transition: opacity .4s; -webkit-tap-highlight-color: transparent; }
+.ouverture[hidden] { display: none; }
 .ouverture:focus-visible { outline: none; }
 .ouverture.part { opacity: 0; pointer-events: none; }
 .ouverture__voix { display: flex; align-items: flex-end; gap: 10px; height: 110px; }

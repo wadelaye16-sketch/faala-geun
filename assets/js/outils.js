@@ -209,65 +209,6 @@ function accueilMameCheikh(jazboul, samFall) {
       <div class="rail">${samFall.map(a => lignePiste(a, DATA.audios.indexOf(a))).join('')}</div>` : ''}
     </section>`;
 }
-
-/* ---------------- L'ouverture : quinze secondes de Sam Fall ----------------
-   Les téléphones interdisent le son avant un vrai toucher (faire défiler ne compte pas).
-   Un écran d'ouverture demande donc ce toucher : le chant part aussitôt.
-   Là où le son est déjà permis, il part seul et l'écran s'efface.
-   Une seule fois par ouverture, et jamais par-dessus un morceau ou une vidéo. */
-(() => {
-  try { if (sessionStorage.getItem('ouverture')) return; } catch { return; }
-  const Son = window.AudioContext || window.webkitAudioContext;
-  if (!Son) return;
-  let ctx, morceau = null, source = null, volume, fini = false;
-  try { ctx = new Son(); } catch { return; }
-
-  const ecran = document.createElement('button');
-  ecran.type = 'button';
-  ecran.className = 'ouverture';
-  ecran.innerHTML = `<span class="ouverture__voix" aria-hidden="true">${[[.55, .8], [.82, .6], [1, .95], [.82, .7], [.55, .52]]
-    .map(([h, d]) => `<i style="--h:${h};--d:${d}s"></i>`).join('')}</span>
-    <strong>FAALA GEUN</strong><span class="ouverture__mot">Touche l'écran pour entrer</span>`;
-  document.body.append(ecran);
-  document.documentElement.classList.add('ouvre');
-  ecran.focus({ preventScroll: true });
-
-  const entrer = () => {
-    if (ecran.classList.contains('part')) return;
-    try { sessionStorage.setItem('ouverture', '1'); } catch {}
-    document.documentElement.classList.remove('ouvre');
-    ecran.classList.add('part');
-    setTimeout(() => ecran.remove(), 450);
-  };
-  const arreter = () => {
-    if (fini) return;
-    fini = true;
-    if (source) volume.gain.setTargetAtTime(0, ctx.currentTime, .1);
-    setTimeout(() => ctx.close().catch(() => {}), source ? 600 : 0);
-  };
-  const jouer = () => {
-    if (source || fini || !morceau || ctx.state !== 'running') return;
-    source = ctx.createBufferSource(); volume = ctx.createGain();
-    source.buffer = morceau;
-    source.connect(volume).connect(ctx.destination);
-    source.onended = arreter;
-    source.start();
-    entrer();
-  };
-
-  ecran.addEventListener('click', () => { ctx.resume().then(jouer, () => {}); entrer(); });
-  document.addEventListener('play', arreter, true);                         // un morceau démarre
-  document.addEventListener('click', e => { if (e.target.closest?.('[data-video], [data-piste], [data-direct]')) arreter(); }, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && source) arreter(); });
-
-  // Chargé et préparé tout de suite, pour être prêt au moment du toucher.
-  fetch('assets/sons/ouverture.mp3')
-    .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
-    .then(octets => new Promise((oui, non) => ctx.decodeAudioData(octets, oui, non)))
-    .then(m => { morceau = m; jouer(); })
-    .catch(arreter);
-})();
-
 /** Après chaque affichage de page. */
 function apresAffichage(route) {
   if (route === 'lire') preparerLivre();
