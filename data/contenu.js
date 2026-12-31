@@ -8,7 +8,7 @@
 window.CONTENU = {
   "site": {
     "nom": "FAALA GEUN",
-    "slogan": "La voie de Mame Cheikh Ibra Fall",
+    "slogan": "La voie de Mame",
     "couverture": "medias/images/img_9045.jpeg",
     "whatsapp": "",
     "titreAccueil": "Asalaa maalekum, bienvenue sur FAALA GEUN",
