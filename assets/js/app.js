@@ -544,8 +544,8 @@ let KHASSAIDES = null;
 const texteEcrit = a => KHASSAIDES?.textes.find(t => t.cle && new RegExp(t.cle).test(nu(a.titre)));
 
 /** Les biographies à lire, sauf celle qui est ouverte. */
-function lignesBiographies(sauf) {
-  const toutes = [[null, BIOGRAPHIE], ...Object.entries(BIOGRAPHIES)].filter(([id, b]) => b && id !== sauf);
+function lignesBiographies(...sauf) {
+  const toutes = [[null, BIOGRAPHIE], ...Object.entries(BIOGRAPHIES)].filter(([id, b]) => b && !sauf.includes(id));
   return toutes.map(([id, b]) => `<a class="vie" href="#/biographie${id ? '/' + id : ''}">
     ${b.image ? `<img src="${esc(b.image)}" alt="" loading="lazy">` : '<span class="vie__logo"></span>'}
     <span><strong>${esc(b.titre)}</strong><small>${esc(b.court || '')}</small></span></a>`).join('');
@@ -607,8 +607,9 @@ const pages = {
   accueil() {
     const s = DATA.site;
     const enAvant = DATA.videos.filter(v => v.premier).sort(parDateDesc).slice(0, 4);
-    const videos = DATA.videos.filter(v => !v.premier).sort(parDateDesc).slice(0, 4);
-    const audios = DATA.audios.slice(0, 5);
+    const { jazboul, samFall } = contenuMameCheikh();
+    const videos = DATA.videos.filter(v => !v.premier && !jazboul.includes(v)).sort(parDateDesc).slice(0, 4);
+    const audios = DATA.audios.filter(a => !samFall.includes(a)).slice(0, 5);
     const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0);
     const prochains = DATA.evenements
       .filter(e => { const d = versDate(e.date); return d && d >= aujourdhui; })
@@ -628,6 +629,8 @@ const pages = {
         ${estInstallee() ? '' : '<button class="btn btn--ligne" id="btn-installer" type="button">Télécharger l\'application</button>'}
       </div>
     </section>
+
+    ${accueilMameCheikh(jazboul, samFall)}
 
     ${invitationParole()}
 
@@ -660,9 +663,9 @@ const pages = {
       <a class="vie" href="#/dahira"><span class="vie__logo"></span><span><strong>${esc(DAHIRA.nom)}</strong><small>Lieu, rencontres et contact</small></span></a>
     </section>` : ''}
 
-    ${lignesBiographies() ? `<section class="section">
+    ${lignesBiographies(null) ? `<section class="section">
       <div class="section__tete"><h2>Biographies</h2></div>
-      <div class="vies">${lignesBiographies()}</div>
+      <div class="vies">${lignesBiographies(null)}</div>
     </section>` : ''}
 
     ${actus.length ? `<section class="section">
@@ -1731,6 +1734,8 @@ document.addEventListener('click', e => {
   // L'accueil déjà affiché : la photo devient touchable, sans redessiner la page.
   const photo = app.querySelector('div.portrait');
   if (photo) photo.outerHTML = portrait(DATA.site);
+  const vie = document.getElementById('vie-mame-cheikh');
+  if (vie) vie.outerHTML = lignesMameCheikh();
 })();
 
 /* Biographies, textes et dahira : chargés après la première page, sans la retarder. */

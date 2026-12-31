@@ -182,6 +182,79 @@ function accueilOutils() {
     </section>`;
 }
 
+/* ---------------- Mame Cheikh Ibra Fall, en premier sur l'accueil ---------------- */
+
+/** Ses vidéos (Jazboul Mouride, celles qui le nomment d'abord) et les chants Sam Fall. */
+function contenuMameCheikh() {
+  const nomme = v => /ibra(hima)? fall/.test(nu(v.titre)) ? 1 : 0;
+  return {
+    jazboul: DATA.videos.filter(v => nu(v.categorie) === 'jazboul mouride')
+      .sort((a, b) => nomme(b) - nomme(a) || parDateDesc(a, b)).slice(0, 4),
+    samFall: DATA.audios.filter(a => nu(a.categorie) === 'sam fall')
+  };
+}
+
+const lignesMameCheikh = () => `<div class="vies" id="vie-mame-cheikh">
+      ${BIOGRAPHIE ? `<a class="vie" href="#/biographie">${BIOGRAPHIE.image ? `<img src="${esc(BIOGRAPHIE.image)}" alt="">` : '<span class="vie__logo"></span>'}<span><strong>Sa vie</strong><small>${esc(BIOGRAPHIE.court || '')}</small></span></a>` : ''}
+      <a class="vie" href="#/parole"><span class="vie__logo"></span><span><strong>Sa parole du jour</strong><small>En wolof et en français</small></span></a>
+    </div>`;
+
+function accueilMameCheikh(jazboul, samFall) {
+  return `<section class="section mame-cheikh">
+      <div class="section__tete"><h2>Mame Cheikh Ibra Fall</h2></div>
+      ${lignesMameCheikh()}
+      ${jazboul.length ? `<div class="section__tete"><h3>Vidéos Jazboul Mouride</h3><a href="#/videos" data-voir-jazboul>Tout voir →</a></div>
+      <div class="grille">${jazboul.map(v => carteVideo(v, DATA.videos.indexOf(v))).join('')}</div>` : ''}
+      ${samFall.length ? `<div class="section__tete"><h3>Sam Fall</h3><a href="#/musiques">Tout voir →</a></div>
+      <div class="rail">${samFall.map(a => lignePiste(a, DATA.audios.indexOf(a))).join('')}</div>` : ''}
+    </section>`;
+}
+
+/* ---------------- Cinq secondes de Sam Fall à l'ouverture ----------------
+   Les téléphones interdisent le son avant le premier toucher : s'il est bloqué, il part à ce moment-là.
+   Une seule fois par ouverture, et jamais par-dessus un morceau ou une vidéo. */
+(async () => {
+  try { if (sessionStorage.getItem('ouverture')) return; } catch { return; }
+  const Son = window.AudioContext || window.webkitAudioContext;
+  if (!Son) return;
+  let ctx, morceau, source = null, volume, fini = false;
+  const gestes = ['pointerup', 'touchend', 'click', 'keydown'];
+  const arreter = () => {
+    if (fini) return;
+    fini = true;
+    gestes.forEach(g => removeEventListener(g, auToucher, true));
+    if (!source) return void ctx?.close();
+    volume.gain.setTargetAtTime(0, ctx.currentTime, .08);
+    setTimeout(() => ctx.close(), 500);
+  };
+  const jouer = () => {
+    if (source || fini || !morceau || ctx.state !== 'running' || document.hidden) return;
+    try { sessionStorage.setItem('ouverture', '1'); } catch {}
+    gestes.forEach(g => removeEventListener(g, auToucher, true));
+    source = ctx.createBufferSource(); volume = ctx.createGain();
+    source.buffer = morceau;
+    source.connect(volume).connect(ctx.destination);
+    source.onended = arreter;
+    source.start();
+  };
+  function auToucher(e) {
+    if (e.target.closest?.('[data-piste], [data-video], .player, .zikr__bouton')) return arreter();
+    ctx.resume().then(jouer, () => {});
+  }
+  try {
+    ctx = new Son();
+    gestes.forEach(g => addEventListener(g, auToucher, true));
+    document.addEventListener('play', arreter, true);                       // un morceau démarre
+    document.addEventListener('visibilitychange', () => { if (document.hidden && source) arreter(); });
+    morceau = await new Promise(async (oui, non) => {
+      const r = await fetch('assets/sons/ouverture.mp3');
+      if (!r.ok) return non();
+      ctx.decodeAudioData(await r.arrayBuffer(), oui, non);
+    });
+    jouer();
+  } catch { arreter(); }
+})();
+
 /** Après chaque affichage de page. */
 function apresAffichage(route) {
   if (route === 'lire') preparerLivre();
@@ -208,6 +281,7 @@ document.addEventListener('click', e => {
     navigator.vibrate?.(atteint ? [90, 60, 90] : 12);
     return majZikr(z);
   }
+  if (sur('[data-voir-jazboul]')) { filtreActif.videos = 'Jazboul Mouride'; return; }
   let b;
   if (b = sur('[data-zikr]')) { const z = zikr(); const c = b.dataset.zikr; z.choix = c in ZIKRS ? +c : c; zikrEcrit = null; garde.ecrire('zikr', z); return redessiner(); }
   if (b = sur('[data-zikr-ecrire]')) { zikrEcrit = b.dataset.zikrEcrire; redessiner(); return document.getElementById('zikr-texte').focus(); }

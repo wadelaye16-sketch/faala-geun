@@ -258,6 +258,10 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .galerie img { width: 100%; border-radius: 18px; }
 .galerie figcaption { margin-top: 6px; font-size: .92rem; color: var(--texte-doux); }
 
+/* Mame Cheikh Ibra Fall, sur l'accueil */
+.mame-cheikh h3 { font-family: var(--titre); font-weight: 600; font-size: 1.25rem; }
+.mame-cheikh .vies + .section__tete, .mame-cheikh .grille + .section__tete, .mame-cheikh .rail + .section__tete { margin-top: 32px; }
+
 /* Les livres, sur l'accueil */
 .livres { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--marge) * -1); padding: 4px var(--marge) 12px; scroll-padding-inline: var(--marge); }
 .livres::-webkit-scrollbar { display: none; }
