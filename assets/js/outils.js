@@ -205,7 +205,7 @@ function accueilMameCheikh(jazboul, samFall) {
       ${lignesMameCheikh()}
       ${jazboul.length ? `<div class="section__tete"><h3>Vidéos Jazboul Mouride</h3><a href="#/videos" data-voir-jazboul>Tout voir →</a></div>
       <div class="grille">${jazboul.map(v => carteVideo(v, DATA.videos.indexOf(v))).join('')}</div>` : ''}
-      ${samFall.length ? `<div class="section__tete"><h3>Sam Fall</h3><a href="#/musiques">Tout voir →</a></div>
+      ${samFall.length ? `<div class="section__tete"><h3>Sam Fall</h3><a href="#/musiques" data-voir-genre="${esc(samFall[0].categorie)}">Tout voir →</a></div>
       <div class="rail">${samFall.map(a => lignePiste(a, DATA.audios.indexOf(a))).join('')}</div>` : ''}
     </section>`;
 }
@@ -296,6 +296,7 @@ document.addEventListener('click', e => {
   }
   if (sur('[data-voir-jazboul]')) { filtreActif.videos = 'Jazboul Mouride'; return; }
   let b;
+  if (b = sur('[data-voir-genre]')) { filtreActif.musiques = b.dataset.voirGenre; return; }
   if (b = sur('[data-zikr]')) { const z = zikr(); const c = b.dataset.zikr; z.choix = c in ZIKRS ? +c : c; zikrEcrit = null; garde.ecrire('zikr', z); return redessiner(); }
   if (b = sur('[data-zikr-ecrire]')) { zikrEcrit = b.dataset.zikrEcrire; redessiner(); return document.getElementById('zikr-texte').focus(); }
   if (sur('[data-zikr-annuler]')) { zikrEcrit = null; return redessiner(); }

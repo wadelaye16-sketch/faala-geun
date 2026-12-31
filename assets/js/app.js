@@ -521,8 +521,9 @@ function messageVide(texte) {
 }
 
 function barreFiltres(page, liste) {
-  const cats = categories(liste);
-  if (cats.length <= 2) return '';
+  // Musiques : pas de « Tout », seulement les genres.
+  const cats = categories(liste).slice(page === 'musiques' ? 1 : 0);
+  if (cats.length <= (page === 'musiques' ? 1 : 2)) return '';
   return `<div class="filtres">${cats.map(c =>
     `<button class="filtre ${filtreActif[page] === c ? 'actif' : ''}" data-filtre="${esc(c)}">${esc(c)}</button>`
   ).join('')}</div>`;
@@ -649,7 +650,7 @@ const pages = {
     </section>` : ''}
 
     ${audios.length ? `<section class="section">
-      <div class="section__tete"><h2>À écouter</h2><a href="#/musiques">Tout voir →</a></div>
+      <div class="section__tete"><h2>À écouter</h2><a href="#/musiques" data-voir-genre="${esc(audios[0].categorie || '')}">Tout voir →</a></div>
       <div class="rail">${audios.map((a) => lignePiste(a, DATA.audios.indexOf(a))).join('')}</div>
     </section>` : ''}
 
@@ -697,6 +698,8 @@ const pages = {
   },
 
   musiques() {
+    const genres = categories(DATA.audios).slice(1);
+    if (!genres.includes(filtreActif.musiques)) filtreActif.musiques = genres[0] || 'Tout';
     const cat = filtreActif.musiques;
     const liste = DATA.audios
       .map((a, i) => ({ a, i }))
