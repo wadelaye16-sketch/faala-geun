@@ -79,13 +79,13 @@ self.addEventListener('fetch', e => {
   // Le contenu : réseau d'abord, pour voir les ajouts tout de suite.
   if (url.pathname.endsWith('contenu.js')) {
     e.respondWith(
-      fetch(req)
-        .then(rep => {
+      reseauOuCopie(
+        fetch(req).then(rep => {
           const copie = rep.clone();
           caches.open(VERSION).then(c => c.put(req, copie));
           return rep;
-        })
-        .catch(() => caches.match(req))
+        }),
+        () => caches.match(req))
     );
     return;
   }
@@ -136,59 +136,67 @@ self.addEventListener('notificationclick', e => {
   })());
 });
 
-/* Sert un morceau gardé, en entier ou par tranches.
-   Le lecteur audio ne télécharge jamais un fichier d'un bloc : il demande
-   des tranches (« bytes=12345-… »). Il faut donc savoir y répondre hors
-   ligne, sinon l'avance et le démarrage ne fonctionnent pas. */
-async function mediaHorsLigne(req) {
-  // Connecté : c'est le réseau qui répond, en tranches, sans rien charger
-  // en mémoire. Sans réseau, on sert le morceau gardé sur l'appareil.
-  try {
-    return await fetch(req);
-  } catch {
-    // pas de réseau : on passe au cache ci-dessous
+/* Le réseau d'abord. S'il échoue, ou ne répond pas en 4 secondes (réseau
+   faible), la copie gardée sur l'appareil, si elle existe. */
+async function reseauOuCopie(reseau, copie) {
+  const reponse = reseau.catch(() => null);
+  const vite = await Promise.race([reponse, new Promise(r => setTimeout(r, 4000))]);
+  return vite || await copie() || await reponse || Response.error();
+}
+
+/* Connecté : c'est le réseau qui répond. Sinon, le morceau gardé.
+   Le lecteur ne demande jamais un fichier d'un bloc mais des tranches
+   (« bytes=12345-… ») : il faut savoir y répondre hors ligne. */
+function mediaHorsLigne(req) {
+  return reseauOuCopie(fetch(req), async () => {
+    const cache = await caches.open(MEDIAS);
+    const url = req.url.split('?')[0];
+
+    // Gardé par parts (app.js) : on ne lit que les parts demandées, une à la
+    // fois, car un morceau entier peut dépasser la mémoire d'un téléphone.
+    const infos = await cache.match(url + '?infos').then(r => r && r.json());
+    if (infos) return tranche(req, infos.taille, infos.type, (debut, fin) => {
+      let ou = debut;
+      return new ReadableStream({
+        async pull(flux) {
+          const n = Math.floor(ou / infos.part);
+          const rep = await cache.match(`${url}?part=${n}`);
+          if (!rep) return flux.error(new Error('part absente'));
+          const bloc = (await rep.blob()).slice(ou - n * infos.part, fin + 1 - n * infos.part);
+          flux.enqueue(new Uint8Array(await bloc.arrayBuffer()));
+          ou += bloc.size;
+          if (ou > fin) flux.close();
+        }
+      }, { highWaterMark: 0 });
+    });
+
+    // Gardé en entier par une version précédente de l'application.
+    const plein = await cache.match(url);
+    if (!plein) return null;
+    const blob = await plein.blob();
+    return tranche(req, blob.size, plein.headers.get('Content-Type'), (d, f) => blob.slice(d, f + 1));
+  });
+}
+
+/* Réponse entière ou partielle, selon ce que demande le lecteur. */
+function tranche(req, taille, type, corps) {
+  const entetes = { 'Content-Type': type || 'application/octet-stream', 'Accept-Ranges': 'bytes' };
+  const m = /^bytes=(\d*)-(\d*)$/.exec((req.headers.get('range') || '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) {
+    return new Response(corps(0, taille - 1), { headers: { ...entetes, 'Content-Length': String(taille) } });
   }
-  const cache = await caches.open(MEDIAS);
-  const plein = await cache.match(req.url);
-  if (!plein) return Response.error();           // ni réseau ni copie : rien à faire
-
-  const demande = req.headers.get('range');
-  const type = plein.headers.get('Content-Type') || 'application/octet-stream';
-
-  if (!demande) {
-    const entetes = new Headers({ 'Content-Type': type, 'Accept-Ranges': 'bytes' });
-    return new Response(await plein.blob(), { status: 200, headers: entetes });
-  }
-
-  const m = /^bytes=(\d*)-(\d*)$/.exec(demande.trim());
-  if (!m) return fetch(req);
-
-  const blob = await plein.blob();
-  const taille = blob.size;
-  let debut;
-  let fin;
-
-  if (m[1] === '') {                             // « les N derniers octets »
-    debut = Math.max(0, taille - parseInt(m[2], 10));
-    fin = taille - 1;
-  } else {
-    debut = parseInt(m[1], 10);
-    fin = m[2] === '' ? taille - 1 : Math.min(parseInt(m[2], 10), taille - 1);
-  }
-
-  if (debut > fin || debut >= taille) {
+  const debut = m[1] === '' ? Math.max(0, taille - Number(m[2])) : Number(m[1]);
+  const fin = m[1] === '' || m[2] === '' ? taille - 1 : Math.min(Number(m[2]), taille - 1);
+  if (debut > fin) {
     return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${taille}` } });
   }
-
-  const tranche = blob.slice(debut, fin + 1);
-  return new Response(tranche, {
+  return new Response(corps(debut, fin), {
     status: 206,
     statusText: 'Partial Content',
     headers: {
-      'Content-Type': type,
+      ...entetes,
       'Content-Range': `bytes ${debut}-${fin}/${taille}`,
-      'Content-Length': String(tranche.size),
-      'Accept-Ranges': 'bytes'
+      'Content-Length': String(fin - debut + 1)
     }
   });
 }

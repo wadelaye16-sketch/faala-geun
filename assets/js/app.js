@@ -1245,6 +1245,11 @@ function adresseComplete(fichier) {
 
 const enCoursDeGarde = new Set();
 
+/* Un morceau pèse jusqu'à 90 Mo. Il est donc gardé par parts : si l'application
+   est fermée avant la fin, ce qui est déjà là reste, et la suite reprend à la
+   prochaine ouverture. sw.js relit ces parts (mêmes adresses « ?infos », « ?part= »). */
+const TAILLE_PART = 2 * 1024 * 1024;
+
 /** Garde le morceau sur le téléphone, en arrière-plan, s'il ne l'est pas déjà. */
 async function garderSiPasDeja(fichier) {
   if (!fichier || youtube(fichier) || !('caches' in window)) return;
@@ -1253,16 +1258,62 @@ async function garderSiPasDeja(fichier) {
   enCoursDeGarde.add(url);
   try {
     const cache = await caches.open(CACHE_MEDIAS);
-    if (await cache.match(url)) return;
-    await cache.add(url);
+    if (await cache.match(url)) return;              // gardé en entier par une version précédente
     // Demande au téléphone de ne pas effacer ce stockage quand il manque de place.
     navigator.storage?.persist?.();
+
+    let infos = await cache.match(url + '?infos').then(r => r && r.json());
+    if (infos?.complet) return;
+    const noter = () => cache.put(url + '?infos', new Response(JSON.stringify(infos)));
+
+    for (let n = 0; !infos || n * infos.part < infos.taille; n++) {
+      if (infos && await cache.match(`${url}?part=${n}`)) continue;
+      const debut = n * TAILLE_PART;
+      const rep = await fetch(url, { headers: { Range: `bytes=${debut}-${debut + TAILLE_PART - 1}` } });
+      if (rep.status !== 206) {                      // serveur sans tranches : d'un bloc
+        if (rep.ok) await cache.put(url, rep);
+        return;
+      }
+      const taille = Number(rep.headers.get('Content-Range').split('/')[1]);
+      if (infos && infos.taille !== taille) return effacerParts(cache, url);   // fichier remplacé
+      const bloc = await rep.blob();
+      if (bloc.size !== Math.min(TAILLE_PART, taille - debut)) return;         // part coupée
+      await cache.put(`${url}?part=${n}`, new Response(bloc));
+      if (!infos) {
+        infos = { taille, part: TAILLE_PART, type: rep.headers.get('Content-Type') || 'audio/mpeg' };
+        await noter();
+      }
+    }
+    infos.complet = true;
+    await noter();
+    messageBref('Son gardé : tu peux l\'écouter sans connexion', 3500);
   } catch {
-    // Sans gravité : le morceau sera gardé à la prochaine écoute.
+    // Sans gravité : la suite sera gardée à la prochaine ouverture.
   } finally {
     enCoursDeGarde.delete(url);
   }
 }
+
+async function effacerParts(cache, url) {
+  for (const cle of await cache.keys()) {
+    if (cle.url.startsWith(url + '?')) await cache.delete(cle);
+  }
+}
+
+/** Termine, un par un, les morceaux déjà écoutés mais pas encore gardés en entier. */
+async function reprendreLesGardes() {
+  if (!('caches' in window) || !navigator.onLine) return;
+  try {
+    const cache = await caches.open(CACHE_MEDIAS);
+    const cles = new Set((await cache.keys()).map(r => r.url));
+    for (const a of DATA.audios) {
+      if (a.fichier && cles.has(adresseComplete(a.fichier) + '?infos')) await garderSiPasDeja(a.fichier);
+    }
+  } catch {}
+}
+window.addEventListener('load', () => setTimeout(reprendreLesGardes, 3000));
+window.addEventListener('online', reprendreLesGardes);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reprendreLesGardes(); });
 
 /* ------------------------------------------------------------
    Télécharger / installer l'application
