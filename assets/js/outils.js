@@ -35,6 +35,30 @@ const ZIKRS = [
 ];
 /* perso : les zikrs écrits par la personne, [[clé, texte]…]. Ils restent dans son téléphone. */
 const zikr = () => ({ choix: 0, but: 33, comptes: {}, perso: [], ...garde.lire('zikr', {}) });
+let butEcrit = false;   // champ « Autre nombre » ouvert
+
+/** Un tintement doux quand le nombre voulu est atteint. Fabriqué par le téléphone : aucun fichier, marche sans réseau. */
+let cloche = null;
+function tinter() {
+  try {
+    cloche ||= new (window.AudioContext || window.webkitAudioContext)();
+    const jouer = () => {
+      const t = cloche.currentTime + .02;
+      for (const [note, debut, force] of [[659.25, 0, .3], [987.77, .18, .26], [1975.5, .18, .06]]) {
+        const son = cloche.createOscillator(), volume = cloche.createGain();
+        son.frequency.value = note;
+        volume.gain.setValueAtTime(0, t + debut);
+        volume.gain.linearRampToValueAtTime(force, t + debut + .012);
+        volume.gain.exponentialRampToValueAtTime(.0001, t + debut + 1.6);
+        son.connect(volume).connect(cloche.destination);
+        son.start(t + debut); son.stop(t + debut + 1.7);
+      }
+    };
+    // Après un appel ou une mise en veille, l'iPhone endort le son : on le réveille d'abord.
+    if (cloche.state === 'running') jouer(); else cloche.resume().then(jouer, () => {});
+  } catch { /* pas de son sur cet appareil : le cercle plein le montre */ }
+}
+
 let zikrEcrit = null;   // formulaire ouvert : '' pour un nouveau, sinon la clé à modifier
 
 function majZikr(z) {
@@ -43,7 +67,7 @@ function majZikr(z) {
   if (!el) return;
   el.querySelector('b').textContent = n;
   el.style.setProperty('--part', z.but ? (n && n % z.but === 0 ? 1 : n % z.but / z.but) : 0);
-  el.querySelector('small').textContent = z.but ? `sur ${Math.max(1, Math.ceil(n / z.but)) * z.but}` : 'touche pour compter';
+  el.querySelector('small').textContent = !z.but ? 'touche pour compter' : n && n % z.but === 0 ? 'Nombre atteint' : `sur ${Math.ceil((n + 1) / z.but) * z.but}`;
 }
 
 /* ---------------- Les livres de khassaïdes ----------------
@@ -126,7 +150,9 @@ const PAGES_OUTILS = {
       : `<p class="zikr__arabe" lang="ar" dir="rtl">${c[1]}</p>
       <p class="zikr__sens">${esc(c[2])}</p>`}
       <button class="zikr__bouton" type="button" aria-label="Compter"><b>0</b><small></small></button>
-      <div class="zikr__but" role="group" aria-label="But">${[33, 100, 1000, 0].map(b => `<button class="filtre ${b === z.but ? 'actif' : ''}" data-but="${b}">${b || 'Sans but'}</button>`).join('')}</div>
+      <div class="zikr__but" role="group" aria-label="But">${[33, 100, 1000].map(b => `<button class="filtre ${b === z.but ? 'actif' : ''}" data-but="${b}">${b}</button>`).join('')}<button class="filtre ${z.but && ![33, 100, 1000].includes(z.but) ? 'actif' : ''}" type="button" data-but-ecrire>${z.but && ![33, 100, 1000].includes(z.but) ? z.but : 'Autre nombre'}</button><button class="filtre ${z.but ? '' : 'actif'}" data-but="0">Sans but</button></div>
+      ${butEcrit ? `<form class="zikr__nombre"><label for="zikr-nombre">Écris le nombre que tu veux</label>
+        <div><input id="zikr-nombre" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="${z.but || ''}"><button class="btn btn--gold" type="submit">Valider</button></div></form>` : ''}
       <button class="btn btn--ligne" type="button" id="zikr-zero">Remettre à zéro</button>
     </div>`;
   },
@@ -153,7 +179,7 @@ function accueilOutils() {
 function apresAffichage(route) {
   if (route === 'lire') preparerLivre();
   if (route === 'zikr') majZikr(zikr());
-  else zikrEcrit = null;
+  else { zikrEcrit = null; butEcrit = false; }
 }
 
 /** Change le contenu sans rejouer l'arrivée ni remonter en haut. */
@@ -170,7 +196,9 @@ document.addEventListener('click', e => {
   if (sur('.zikr__bouton')) {
     const z = zikr(), n = z.comptes[z.choix] = (z.comptes[z.choix] || 0) + 1;
     garde.ecrire('zikr', z);
-    navigator.vibrate?.(z.but && n % z.but === 0 ? [90, 60, 90] : 12);
+    const atteint = z.but && n % z.but === 0;
+    if (atteint) tinter();
+    navigator.vibrate?.(atteint ? [90, 60, 90] : 12);
     return majZikr(z);
   }
   let b;
@@ -182,7 +210,8 @@ document.addEventListener('click', e => {
     const z = zikr(); z.perso = z.perso.filter(([k]) => k !== z.choix); delete z.comptes[z.choix]; z.choix = 0; zikrEcrit = null;
     garde.ecrire('zikr', z); return redessiner();
   }
-  if (b = sur('[data-but]')) { const z = zikr(); z.but = +b.dataset.but; garde.ecrire('zikr', z); return redessiner(); }
+  if (b = sur('[data-but]')) { const z = zikr(); z.but = +b.dataset.but; butEcrit = false; garde.ecrire('zikr', z); return redessiner(); }
+  if (sur('[data-but-ecrire]')) { butEcrit = !butEcrit; redessiner(); return document.getElementById('zikr-nombre')?.select(); }
   if (sur('#zikr-zero')) { const z = zikr(); z.comptes[z.choix] = 0; garde.ecrire('zikr', z); return majZikr(z); }
   if (b = sur('[data-onglet]')) { onglet = b.dataset.onglet; return redessiner(); }
   if (b = sur('[data-page-encore]')) {
@@ -192,6 +221,14 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('submit', e => {
+  if (e.target.matches('.zikr__nombre')) {
+    e.preventDefault();
+    const n = Math.round(+document.getElementById('zikr-nombre').value);
+    if (!(n >= 1 && n <= 1e6)) return;
+    const z = zikr(); z.but = n; butEcrit = false;
+    garde.ecrire('zikr', z);
+    return redessiner();
+  }
   if (!e.target.matches('.zikr__form')) return;
   e.preventDefault();
   const texte = document.getElementById('zikr-texte').value.trim();
