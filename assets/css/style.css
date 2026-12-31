@@ -241,6 +241,15 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .zikr { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .zikr__arabe { margin: 12px 0 0; font-family: var(--arabe); font-size: clamp(1.9rem, 8vw, 2.6rem); line-height: 1.7; }
 .zikr__sens { margin: 0 0 22px; color: var(--texte-doux); }
+.zikr__mien { margin: 12px 0 0; max-width: 30ch; font-size: clamp(1.3rem, 5.5vw, 1.7rem); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.zikr__gerer { display: flex; gap: 8px; margin: 4px 0 18px; }
+.zikr__gerer button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--lien); font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; }
+.filtre[data-zikr] { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filtre.filtre--ecrire { color: var(--lien); font-weight: 700; }
+.zikr__form { display: grid; gap: 12px; max-width: 520px; margin: 0 auto 24px; }
+.zikr__form label { font-weight: 700; }
+.zikr__form textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--trait); border-radius: 18px; background: var(--creux); color: var(--texte); font: inherit; font-size: 1.1rem; line-height: 1.5; resize: vertical; }
+.zikr__form div { display: flex; flex-wrap: wrap; gap: 10px; }
 .zikr__bouton { --part: 0; display: grid; place-content: center; width: min(280px, 72vw); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--texte); touch-action: manipulation; user-select: none; -webkit-user-select: none;
   background: radial-gradient(closest-side, var(--creux) 91%, transparent 91.5%), conic-gradient(var(--or) calc(var(--part) * 1turn), var(--trait) 0); transition: transform .12s; }
 .zikr__bouton:active { transform: scale(.97); }

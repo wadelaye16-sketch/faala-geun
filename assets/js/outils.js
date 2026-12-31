@@ -33,7 +33,9 @@ const ZIKRS = [
   ['Astaghfiroullah', 'أَسْتَغْفِرُ اللّٰهَ', 'Je demande pardon à Dieu'],
   ['Prière sur le Prophète', 'اللّٰهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ', 'Ô Dieu, prie sur notre maître Mohammed']
 ];
-const zikr = () => ({ choix: 0, but: 33, comptes: {}, ...garde.lire('zikr', {}) });
+/* perso : les zikrs écrits par la personne, [[clé, texte]…]. Ils restent dans son téléphone. */
+const zikr = () => ({ choix: 0, but: 33, comptes: {}, perso: [], ...garde.lire('zikr', {}) });
+let zikrEcrit = null;   // formulaire ouvert : '' pour un nouveau, sinon la clé à modifier
 
 function majZikr(z) {
   const n = z.comptes[z.choix] || 0;
@@ -107,13 +109,22 @@ let onglet = null;
 const PAGES_OUTILS = {
 
   zikr() {
-    const z = zikr(), c = ZIKRS[z.choix];
+    const z = zikr(), mien = z.perso.find(([k]) => k === z.choix), c = ZIKRS[z.choix] || ZIKRS[0];
+    const puce = (cle, nom) => `<button class="filtre ${cle === z.choix ? 'actif' : ''}" data-zikr="${esc(cle)}">${esc(nom)}</button>`;
+    const texte = z.perso.find(([k]) => k === zikrEcrit)?.[1] || '';
     return `
     <div class="page-tete"><h1>Zikr</h1><p>Touche le cercle à chaque fois. Ton compte est gardé, même si tu fermes l'appli.</p></div>
-    <div class="filtres">${ZIKRS.map((x, i) => `<button class="filtre ${i === z.choix ? 'actif' : ''}" data-zikr="${i}">${esc(x[0])}</button>`).join('')}</div>
+    <div class="filtres"><button class="filtre filtre--ecrire" type="button" data-zikr-ecrire="">+ Écrire le mien</button>${z.perso.map(([k, t]) => puce(k, t)).join('')}${ZIKRS.map((x, i) => puce(i, x[0])).join('')}</div>
+    ${zikrEcrit === null ? '' : `<form class="zikr__form">
+      <label for="zikr-texte">Écris le zikr que tu veux faire</label>
+      <textarea id="zikr-texte" rows="3" maxlength="300" dir="auto" required>${esc(texte)}</textarea>
+      <div><button class="btn btn--gold" type="submit">Enregistrer</button><button class="btn btn--ligne" type="button" data-zikr-annuler>Annuler</button></div>
+    </form>`}
     <div class="zikr">
-      <p class="zikr__arabe" lang="ar" dir="rtl">${c[1]}</p>
-      <p class="zikr__sens">${esc(c[2])}</p>
+      ${mien ? `<p class="zikr__mien" dir="auto">${esc(mien[1])}</p>
+      <p class="zikr__gerer"><button type="button" data-zikr-ecrire="${esc(mien[0])}">Modifier</button><button type="button" data-zikr-effacer>Supprimer</button></p>`
+      : `<p class="zikr__arabe" lang="ar" dir="rtl">${c[1]}</p>
+      <p class="zikr__sens">${esc(c[2])}</p>`}
       <button class="zikr__bouton" type="button" aria-label="Compter"><b>0</b><small></small></button>
       <div class="zikr__but" role="group" aria-label="But">${[33, 100, 1000, 0].map(b => `<button class="filtre ${b === z.but ? 'actif' : ''}" data-but="${b}">${b || 'Sans but'}</button>`).join('')}</div>
       <button class="btn btn--ligne" type="button" id="zikr-zero">Remettre à zéro</button>
@@ -142,10 +153,17 @@ function accueilOutils() {
 function apresAffichage(route) {
   if (route === 'lire') preparerLivre();
   if (route === 'zikr') majZikr(zikr());
+  else zikrEcrit = null;
 }
 
 /** Change le contenu sans rejouer l'arrivée ni remonter en haut. */
-function redessiner() { const y = scrollY; afficher(); scrollTo({ top: y, behavior: 'instant' }); }
+function redessiner() {
+  const y = scrollY, x = document.querySelector('.filtres')?.scrollLeft || 0;
+  afficher();
+  scrollTo({ top: y, behavior: 'instant' });
+  const rangee = document.querySelector('.filtres');
+  if (rangee) rangee.scrollLeft = x;
+}
 
 document.addEventListener('click', e => {
   const sur = s => e.target.closest(s);
@@ -156,7 +174,14 @@ document.addEventListener('click', e => {
     return majZikr(z);
   }
   let b;
-  if (b = sur('[data-zikr]')) { const z = zikr(); z.choix = +b.dataset.zikr; garde.ecrire('zikr', z); return redessiner(); }
+  if (b = sur('[data-zikr]')) { const z = zikr(); const c = b.dataset.zikr; z.choix = c in ZIKRS ? +c : c; zikrEcrit = null; garde.ecrire('zikr', z); return redessiner(); }
+  if (b = sur('[data-zikr-ecrire]')) { zikrEcrit = b.dataset.zikrEcrire; redessiner(); return document.getElementById('zikr-texte').focus(); }
+  if (sur('[data-zikr-annuler]')) { zikrEcrit = null; return redessiner(); }
+  if (sur('[data-zikr-effacer]')) {
+    if (!confirm('Supprimer ce zikr et son compte ?')) return;
+    const z = zikr(); z.perso = z.perso.filter(([k]) => k !== z.choix); delete z.comptes[z.choix]; z.choix = 0; zikrEcrit = null;
+    garde.ecrire('zikr', z); return redessiner();
+  }
   if (b = sur('[data-but]')) { const z = zikr(); z.but = +b.dataset.but; garde.ecrire('zikr', z); return redessiner(); }
   if (sur('#zikr-zero')) { const z = zikr(); z.comptes[z.choix] = 0; garde.ecrire('zikr', z); return majZikr(z); }
   if (b = sur('[data-onglet]')) { onglet = b.dataset.onglet; return redessiner(); }
@@ -164,4 +189,17 @@ document.addEventListener('click', e => {
     const cadre = b.closest('.livre__page'); cadre.querySelector('span').textContent = 'La page arrive…';
     return demanderPage(cadre.querySelector('img'));
   }
+});
+
+document.addEventListener('submit', e => {
+  if (!e.target.matches('.zikr__form')) return;
+  e.preventDefault();
+  const texte = document.getElementById('zikr-texte').value.trim();
+  if (!texte) return;
+  const z = zikr(), ancien = z.perso.find(([k]) => k === zikrEcrit);
+  if (ancien) ancien[1] = texte;
+  else { z.choix = 'p' + Date.now(); z.perso.unshift([z.choix, texte]); }
+  zikrEcrit = null;
+  garde.ecrire('zikr', z);
+  redessiner();
 });
