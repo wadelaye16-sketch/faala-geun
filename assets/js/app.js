@@ -1367,8 +1367,18 @@ const ETAPES_INSTALLER = {
     'Appuie sur les trois petits points, en haut à droite.',
     "Choisis « Installer l'application ».",
     'Appuie sur « Installer ».'
+  ],
+  ordinateur: [
+    "Regarde en haut, au bout de la barre d'adresse : clique sur l'icône d'installation.",
+    'Clique sur « Installer ».',
+    "Pas d'icône ? Ouvre cette page dans Chrome ou Edge."
   ]
 };
+
+/** Chrome n'installe pas deux fois : il faut le dire, au lieu de montrer des étapes. */
+async function dejaInstallee() {
+  try { return (await navigator.getInstalledRelatedApps()).length > 0; } catch { return false; }
+}
 
 /* Dans TikTok, Instagram ou Facebook, la page s'ouvre dans un navigateur qui
    ne sait pas installer : ce lien la rouvre dans Chrome. */
@@ -1383,6 +1393,7 @@ function horsDeChrome() {
 /** Le bouton « Télécharger l'application ». */
 async function installer() {
   if (!estIphone() && !horsDeChrome()) {
+    if (!invitationInstaller && await dejaInstallee()) return ouvrirInstallation(true);
     // Chrome met parfois quelques secondes à autoriser l'installation.
     if (!invitationInstaller) messageBref('Un instant…', 3000);
     for (let n = 0; n < 30 && !invitationInstaller; n++) await new Promise(r => setTimeout(r, 100));
@@ -1394,18 +1405,20 @@ async function installer() {
 }
 
 /** Quand l'installation directe n'est pas possible : quoi faire, étape par étape. */
-function ouvrirInstallation() {
+function ouvrirInstallation(installee = false) {
   if (document.querySelector('.voile')) return;
   const iphone = estIphone();
   const chrome = horsDeChrome();
-  const etapes = ETAPES_INSTALLER[iphone ? 'iphone' : 'android'].map(t => `<li>${esc(t)}</li>`).join('');
+  const ordinateur = !iphone && !/Android/.test(navigator.userAgent);
+  const etapes = ETAPES_INSTALLER[iphone ? 'iphone' : ordinateur ? 'ordinateur' : 'android'].map(t => `<li>${esc(t)}</li>`).join('');
 
   const voile = document.createElement('div');
   voile.className = 'voile';
   voile.innerHTML = `<div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="fenetre-titre">
-      <h2 id="fenetre-titre">${iphone ? 'Installer sur iPhone' : "Installer l'application"}</h2>
-      ${chrome ? `<p>Ouvre la page dans Chrome, puis appuie encore sur « Télécharger l'application ».</p>
+      <h2 id="fenetre-titre">${installee ? 'Déjà installée' : iphone ? 'Installer sur iPhone' : "Installer l'application"}</h2>
+      ${installee ? `<p>FAALA GEUN est déjà sur ${ordinateur ? 'cet ordinateur' : 'ton téléphone'}. Ouvre-la avec son icône.</p>` : chrome ? `<p>Ouvre la page dans Chrome, puis appuie encore sur « Télécharger l'application ».</p>
         <p><a class="btn btn--gold" href="${OUVRIR_CHROME}">Ouvrir dans Chrome</a></p>` : `<ol>${etapes}</ol>`}
+      ${ordinateur && !installee ? "<p>Si l'application est déjà installée ici, ouvre-la avec son icône : elle ne s'installe pas deux fois.</p>" : ''}
       ${iphone ? '<p class="fenetre__videos"><a href="medias/videos/installer-iphone.mp4" download>Télécharger la vidéo iPhone</a></p>' : ''}
       <button class="btn ${chrome ? 'btn--ligne' : 'btn--gold'}" id="fermer-installation" type="button">Fermer</button>
     </div>`;

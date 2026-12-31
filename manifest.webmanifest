@@ -17,6 +17,11 @@
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
+  "related_applications": [
+    { "platform": "webapp",
+      "url": "https://wadelaye16-sketch.github.io/faala-geun/manifest.webmanifest",
+      "id": "https://wadelaye16-sketch.github.io/faala-geun/index.html" }
+  ],
   "shortcuts": [
     { "name": "Vidéos",     "url": "./index.html#/videos" },
     { "name": "Musiques",   "url": "./index.html#/musiques" },
