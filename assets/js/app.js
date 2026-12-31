@@ -310,6 +310,51 @@ async function chercherNouveautes() {
   if (['accueil', 'actualites', 'videos'].includes(routeCourante())) afficher();
 }
 
+/* ---------------- Directs YouTube des chaînes suivies ----------------
+   Demandés à l'ouverture, puis toutes les deux minutes tant que l'appli est à l'écran.
+   Jamais gardés sur le téléphone : un direct fini ne doit pas rester annoncé. */
+let directs = [];
+let directsVus = 0;           // dernière réponse reçue
+
+const carteDirect = (d, i) => `
+  <article class="carte carte--direct">
+    <button class="carte__vignette" data-direct="${i}" aria-label="Regarder le direct : ${esc(d.titre)}">
+      <img src="https://i.ytimg.com/vi/${d.id}/hqdefault.jpg" alt="">
+      <span class="badge-direct">En direct</span>
+      <span class="lecture"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>
+    </button>
+    <div class="carte__corps">
+      <h3>${esc(d.titre)}</h3>
+      <div class="carte__pied"><span class="etiquette">${esc(d.chaine)}</span></div>
+    </div>
+  </article>`;
+
+const blocDirects = () => directs.length ? `<section class="section">
+    <div class="section__tete"><h2>En direct maintenant</h2></div>
+    <div class="grille">${directs.map(carteDirect).join('')}</div>
+  </section>` : '';
+
+async function chercherDirects() {
+  if (!SERVICE_NOTIFS || document.hidden || Date.now() - directsVus < 45e3) return;
+  directsVus = Date.now();
+  let liste;
+  try {
+    const rep = await fetch(SERVICE_NOTIFS + '/directs', { signal: AbortSignal.timeout?.(25000) });
+    if (!rep.ok) return;
+    liste = await rep.json();
+  } catch { liste = []; }      // sans réseau, rien n'est en direct
+  liste = (Array.isArray(liste) ? liste : [])
+    .filter(d => d && /^[\w-]{11}$/.test(d.id) && typeof d.titre === 'string' && typeof d.chaine === 'string');
+  if (JSON.stringify(liste) === JSON.stringify(directs)) return;
+  directs = liste;
+  document.documentElement.classList.toggle('a-un-direct', directs.length > 0);
+  // Sur l'accueil, rien ne bouge sous les doigts de quelqu'un qui lit plus bas.
+  const zone = document.getElementById('directs');
+  if (zone && (routeCourante() === 'direct' || window.scrollY <= 40)) zone.innerHTML = zone.dataset.page ? pageDirects() : blocDirects();
+}
+
+const pageDirects = () => blocDirects() || (youtube(DATA.direct?.lien) ? '' : messageVide('Pas de direct pour le moment. Dès que Serigne Ahmadou Mbacké ou Jazboul Mouride commence un direct, il apparaît ici et sur l’accueil.'));
+
 /** Remplit les éléments marqués data-bind="site.xxx". */
 function appliquerTextesSite() {
   document.querySelectorAll('[data-bind]').forEach(el => {
@@ -619,6 +664,8 @@ const pages = {
     const actus = [...DATA.actualites].sort(parDateDesc).slice(0, 2);
 
     return `
+    <div id="directs">${blocDirects()}</div>
+
     <section class="hero ${accueilVu ? '' : 'hero--ouvre'}">
       <h1>${enMots(s.titreAccueil || 'Bienvenue', s.nom)}</h1>
       ${portrait(s)}
@@ -688,6 +735,7 @@ const pages = {
 
     return `
     ${enTete('videos', 'Vidéos', 'Khassaïdes, conférences et moments forts de la communauté.')}
+    <div id="directs">${blocDirects()}</div>
     ${barreFiltres('videos', [...DATA.videos].sort(parOrdreVideo))}
     ${liste.length
       ? `<div class="grille">${liste.map(({ v, i }) => carteVideo(v, i)).join('')}</div>`
@@ -776,7 +824,8 @@ const pages = {
             allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
             allowfullscreen></iframe>
         </div>`
-      : messageVide('Pas de direct pour le moment. Reviens plus tard, incha Allah.')}`;
+      : ''}
+    <div id="directs" data-page="1">${pageDirects()}</div>`;
   },
 
   /* La parole du jour : c'est ici qu'arrive la personne qui touche la notification. */
@@ -1279,6 +1328,12 @@ document.addEventListener('keydown', e => {
 app.addEventListener('click', e => {
   const vignette = e.target.closest('[data-video]');
   if (vignette) return ouvrirVideo(Number(vignette.dataset.video));
+
+  const enDirect = e.target.closest('[data-direct]');
+  if (enDirect) {
+    const d = directs[Number(enDirect.dataset.direct)];
+    return ouvrirMedia(d && { titre: d.titre, description: 'En direct · ' + d.chaine, fichier: 'https://www.youtube.com/watch?v=' + d.id });
+  }
 
   const piste = e.target.closest('[data-piste]');
   if (piste) return jouerPiste(Number(piste.dataset.piste));
@@ -1793,4 +1848,7 @@ document.addEventListener('click', e => {
 if (chargerDonnees()) {
   afficher();
   chercherNouveautes();
+  chercherDirects();
+  setInterval(chercherDirects, 120e3);
+  document.addEventListener('visibilitychange', chercherDirects);
 }

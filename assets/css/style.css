@@ -362,6 +362,12 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .carte__vignette:hover img { transform: scale(1.04); }
 .carte__vignette .lecture { position: absolute; left: 14px; bottom: 14px; width: 52px; height: 52px; border-radius: 50%; background: var(--or); color: var(--encre); display: grid; place-items: center; }
 .carte__vignette .lecture svg { fill: currentColor; stroke: none; width: 21px; height: 21px; margin-left: 3px; }
+#directs .section { margin: 18px 0 36px; }
+#directs .carte:only-child { max-width: 640px; grid-column: 1 / -1; }
+.badge-direct { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 7px; background: #C4161C; color: #fff; font-size: .88rem; font-weight: 700; padding: 5px 11px; border-radius: 8px; }
+.badge-direct::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: clignote 1.2s ease-in-out infinite alternate; }
+@keyframes clignote { to { opacity: .25; } }
+.a-un-direct [data-route="direct"]::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #E5333A; }
 .badge-duree { position: absolute; right: 14px; bottom: 14px; background: rgba(13, 11, 9, .86); font-size: .82rem; font-weight: 700; padding: 3px 9px; border-radius: 8px; }
 .carte__corps { padding: 14px 2px 0; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .carte__corps h3 { font-size: 1.12rem; letter-spacing: -.01em; }

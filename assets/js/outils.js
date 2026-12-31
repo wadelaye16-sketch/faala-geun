@@ -257,7 +257,7 @@ function accueilMameCheikh(jazboul, samFall) {
 
   ecran.addEventListener('click', () => { ctx.resume().then(jouer, () => {}); entrer(); });
   document.addEventListener('play', arreter, true);                         // un morceau démarre
-  document.addEventListener('click', e => { if (e.target.closest?.('[data-video], [data-piste]')) arreter(); }, true);
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-video], [data-piste], [data-direct]')) arreter(); }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden && source) arreter(); });
 
   // Chargé et préparé tout de suite, pour être prêt au moment du toucher.
