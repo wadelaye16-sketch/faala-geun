@@ -1445,6 +1445,18 @@ let PAROLES = null;
 let notifActive = false;
 let notifEnCours = null;      // une seule inscription à la fois
 let notifSouci = '';          // ce qui a bloqué, montré sous le bouton
+let notifBloquee = false;     // autorisation refusée, ou question que le navigateur ne pose plus
+
+function surOrdinateur() {
+  return !estIphone() && !/Android/.test(navigator.userAgent);
+}
+
+/** Où autoriser les notifications quand le navigateur ne pose plus la question. */
+function aideAutorisation() {
+  if (estIphone()) return 'Va dans Réglages, puis Notifications, puis FAALA GEUN, et autorise.';
+  if (estInstallee() && !surOrdinateur()) return "Appuie longtemps sur l'icône FAALA GEUN, puis Infos sur l'appli, puis Notifications, et autorise.";
+  return `${estInstallee() ? 'Ouvre le site dans ton navigateur. ' : ''}${surOrdinateur() ? 'Clique' : 'Appuie'} sur la petite icône à gauche de l'adresse du site, puis mets Notifications sur « Autoriser ».`;
+}
 
 /** La même règle existe dans sw.js : les deux doivent donner la même parole. */
 function paroleDuJour() {
@@ -1458,10 +1470,15 @@ function notifsPossibles() {
 }
 
 /** Sur iPhone, seule l'application installée peut recevoir des notifications. */
-function boutonParole() {
+function boutonParole(invitation = false) {
   if (!SERVICE_NOTIFS) return '';
   if (notifEnCours) return '<button class="btn btn--ligne" id="btn-parole" type="button" disabled>Activation en cours…</button>';
   if (notifActive) return '<button class="btn btn--ligne" id="btn-parole" type="button">Arrêter la notification du soir</button>';
+  if (notifBloquee) return `<div class="parole__bloquee" role="status">
+      <p>Ton navigateur bloque les notifications. ${esc(aideAutorisation())}</p>
+      <button class="btn btn--ligne" id="btn-parole" type="button">Réessayer</button>
+      ${invitation ? '<button class="btn btn--ligne" id="btn-parole-masquer" type="button">Ne plus afficher</button>' : ''}
+    </div>`;
   if (notifsPossibles()) return `<button class="btn btn--gold" id="btn-parole" type="button">${notifSouci ? 'Réessayer' : 'Recevoir chaque soir'}</button>
     ${notifSouci ? `<p class="parole__souci" role="alert">L'activation n'a pas abouti. Vérifie ta connexion et réessaie.<br><small>${esc(notifSouci)}</small></p>` : ''}`;
   return estIphone() && !estInstallee()
@@ -1469,9 +1486,11 @@ function boutonParole() {
 }
 
 function invitationParole() {
-  const bouton = notifActive ? '' : boutonParole();
+  // Quelqu'un qui revient ne doit pas retrouver l'invitation qu'il a écartée.
+  if (notifActive || localStorage.getItem('parole-masquee')) return '';
+  const bouton = boutonParole(true);
   return bouton && `<section class="section invite">
-      <div><h2>Une parole chaque soir</h2><p>Reçois une parole de Mame Cheikh Ibra Fall sur ton téléphone.</p></div>
+      <div><h2>Une parole chaque soir</h2><p>Reçois une parole de Mame Cheikh Ibra Fall sur ${surOrdinateur() ? 'cet ordinateur' : 'ton téléphone'}.</p></div>
       <div class="invite__bouton">${bouton}</div>
     </section>`;
 }
@@ -1539,8 +1558,10 @@ async function changerNotif() {
     return rafraichirParole();
   }
   if (await Notification.requestPermission() !== 'granted') {
-    return messageBref('Autorise les notifications dans les réglages du téléphone', 5000);
+    notifBloquee = true;
+    return rafraichirParole();
   }
+  notifBloquee = false;
   localStorage.removeItem('parole-arret');
   if (await sAbonner()) messageBref('C\'est activé : une parole chaque soir, incha Allah', 5000);
 }
@@ -1549,7 +1570,7 @@ async function changerNotif() {
 function rafraichirParole() {
   const invite = app.querySelector('.invite');
   if (invite && notifActive) invite.remove();
-  else if (invite) invite.querySelector('.invite__bouton').innerHTML = boutonParole();
+  else if (invite) invite.querySelector('.invite__bouton').innerHTML = boutonParole(true);
   const reglage = app.querySelector('.parole__reglage');
   if (reglage) reglage.innerHTML = boutonParole();
 }
@@ -1557,6 +1578,10 @@ function rafraichirParole() {
 document.addEventListener('click', e => {
   const b = e.target.closest('#btn-parole');
   if (b && !notifEnCours) changerNotif();
+  if (e.target.closest('#btn-parole-masquer')) {
+    localStorage.setItem('parole-masquee', '1');
+    app.querySelector('.invite')?.remove();
+  }
 });
 
 (async () => {
@@ -1586,6 +1611,15 @@ document.addEventListener('click', e => {
     }
     await sAbonner();
   };
+  // Autorisation donnée depuis les réglages du navigateur : on termine aussitôt.
+  navigator.permissions?.query({ name: 'notifications' }).then(p => {
+    p.onchange = () => {
+      if (p.state !== 'granted' || !notifBloquee) return;
+      notifBloquee = false;
+      localStorage.removeItem('parole-arret');
+      terminer();
+    };
+  }).catch(() => {});
   await terminer();
   window.addEventListener('online', () => { if (!notifActive) terminer(); });
 })();
