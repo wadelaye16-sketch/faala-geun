@@ -1,13 +1,13 @@
 /* ============================================================
-   FAALA GEUN — pages « Découvrir »
-   Zikr, préparation du Magal, leçons, galerie,
+   FAALA GEUN — zikr, galerie et livres
+   Zikr, galerie,
    et livres de khassaïdes. Chargé avant app.js, qui affiche ces pages.
    ============================================================ */
 
 'use strict';
 
 /** Textes et listes chargés après la première page (data/*.json). */
-let MAGAL = null, LECONS = null, GALERIE = null;
+let GALERIE = null;
 
 /* ---------------- Partager sur WhatsApp ---------------- */
 
@@ -42,24 +42,6 @@ function majZikr(z) {
   el.querySelector('b').textContent = n;
   el.style.setProperty('--part', z.but ? (n && n % z.but === 0 ? 1 : n % z.but / z.but) : 0);
   el.querySelector('small').textContent = z.but ? `sur ${Math.max(1, Math.ceil(n / z.but)) * z.but}` : 'touche pour compter';
-}
-
-/* ---------------- Une fiche : titres, textes, listes, numéros, sources ---------------- */
-
-function fiche(f, retour, adresse) {
-  return `
-    <a class="bio__retour" href="#/${retour[0]}">← ${esc(retour[1])}</a>
-    <div class="page-tete"><h1>${esc(f.titre)}</h1><p>${esc(f.sous)}</p></div>
-    <article class="bio">
-      ${f.parties.map(p => `<section>${p.titre ? `<h2>${esc(p.titre)}</h2>` : ''}
-        ${(p.textes || []).map(t => `<p>${esc(t)}</p>`).join('')}
-        ${p.liste ? `<ul>${p.liste.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-        ${p.numeros ? `<div class="numeros">${p.numeros.map(([n, t]) => `<a href="tel:${esc(n.replace(/\s/g, ''))}"><b>${esc(n)}</b><span>${esc(t)}</span></a>`).join('')}</div>` : ''}</section>`).join('')}
-      ${f.question ? `<details class="lecon__question"><summary>${esc(f.question[0])}</summary><p>${esc(f.question[1])}</p></details>` : ''}
-      <footer>${f.note ? `<p>${esc(f.note)}</p>` : ''}
-        ${f.sources ? `<p>Sources : ${f.sources.map(([n, u]) => `<a href="${esc(u)}" ${u.startsWith('#') ? '' : 'target="_blank" rel="noopener"'}>${esc(n)}</a>`).join(' ; ')}.</p>` : ''}
-        <p>${partage(f.titre + '. ' + f.sous, SITE() + '#/' + adresse)}</p></footer>
-    </article>`;
 }
 
 /* ---------------- Les livres de khassaïdes ----------------
@@ -127,7 +109,6 @@ const PAGES_OUTILS = {
   zikr() {
     const z = zikr(), c = ZIKRS[z.choix];
     return `
-    <a class="bio__retour" href="#/accueil">← Accueil</a>
     <div class="page-tete"><h1>Zikr</h1><p>Touche le cercle à chaque fois. Ton compte est gardé, même si tu fermes l'appli.</p></div>
     <div class="filtres">${ZIKRS.map((x, i) => `<button class="filtre ${i === z.choix ? 'actif' : ''}" data-zikr="${i}">${esc(x[0])}</button>`).join('')}</div>
     <div class="zikr">
@@ -139,22 +120,6 @@ const PAGES_OUTILS = {
     </div>`;
   },
 
-  magal() {
-    return MAGAL ? fiche(MAGAL, ['accueil', 'Accueil'], 'magal') : messageVide('Cette page arrive bientôt, incha Allah.');
-  },
-
-  apprendre() {
-    if (!LECONS) return messageVide('Les leçons arrivent bientôt, incha Allah.');
-    const n = LECONS.lecons.findIndex(l => l.id === sousPage());
-    if (n < 0) return `
-      <a class="bio__retour" href="#/accueil">← Accueil</a>
-      <div class="page-tete"><h1>Apprendre</h1><p>${esc(LECONS.sous)}</p></div>
-      <ol class="lecons">${LECONS.lecons.map(l => `<li><a class="vie" href="#/apprendre/${esc(l.id)}"><span><strong>${esc(l.titre)}</strong><small>${esc(l.sous)}</small></span></a></li>`).join('')}</ol>`;
-    const suite = LECONS.lecons[n + 1];
-    return fiche({ ...LECONS.lecons[n], sources: LECONS.sources }, ['apprendre', 'Toutes les leçons'], 'apprendre/' + LECONS.lecons[n].id)
-      + (suite ? `<section class="section"><div class="section__tete"><h2>Leçon suivante</h2></div><div class="vies"><a class="vie" href="#/apprendre/${esc(suite.id)}"><span><strong>${esc(suite.titre)}</strong><small>${esc(suite.sous)}</small></span></a></div></section>` : '');
-  },
-
   galerie() {
     if (!GALERIE?.photos.length) return messageVide('Les photos arrivent bientôt, incha Allah.');
     return `
@@ -164,12 +129,12 @@ const PAGES_OUTILS = {
   }
 };
 
-/** Les entrées de l'accueil. */
+/** La galerie, sur l'accueil, dès qu'il y a des photos. */
 function accueilOutils() {
-  const lien = (h, t, s) => `<a class="vie" href="#/${h}"><span><strong>${esc(t)}</strong><small>${esc(s)}</small></span></a>`;
+  if (!GALERIE?.photos.length) return '';
   return `<section class="section">
       <div class="section__tete"><h2>Découvrir</h2></div>
-      <div class="vies">${lien('zikr', 'Zikr', 'Compter du bout du doigt')}${MAGAL ? lien('magal', 'Préparer le Grand Magal', 'Le voyage, les lieux, les numéros utiles') : ''}${LECONS ? lien('apprendre', 'Apprendre', 'Des leçons courtes, pour petits et grands') : ''}${GALERIE?.photos.length ? lien('galerie', GALERIE.titre, GALERIE.sous) : ''}</div>
+      <div class="vies"><a class="vie" href="#/galerie"><span><strong>${esc(GALERIE.titre)}</strong><small>${esc(GALERIE.sous)}</small></span></a></div>
     </section>`;
 }
 

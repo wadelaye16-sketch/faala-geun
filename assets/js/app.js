@@ -5,7 +5,7 @@
 
 'use strict';
 
-const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole', 'biographie', 'lire', 'dahira', 'zikr', 'magal', 'apprendre', 'galerie'];
+const ROUTES = ['accueil', 'videos', 'musiques', 'boutique', 'evenements', 'actualites', 'direct', 'parole', 'biographie', 'lire', 'dahira', 'zikr', 'galerie'];
 const MOIS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
                    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -1740,19 +1740,17 @@ document.addEventListener('click', e => {
 /* Biographies, textes et dahira : chargés après la première page, sans la retarder. */
 (async () => {
   const lire = f => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [vies, textes, dahira, magal, lecons, galerie] = await Promise.all(
-    ['biographies', 'khassaides', 'dahira', 'magal', 'apprendre', 'galerie'].map(lire));
+  const [vies, textes, dahira, galerie] = await Promise.all(
+    ['biographies', 'khassaides', 'dahira', 'galerie'].map(lire));
   BIOGRAPHIES = vies || {};
   KHASSAIDES = textes;
   DAHIRA = dahira;
-  MAGAL = magal;
-  LECONS = lecons;
   GALERIE = galerie;
   montrerTexte();
   if (DAHIRA?.nom) noterVeilles();
   // On ne redessine pas sous les doigts de quelqu'un qui a déjà fait défiler la page.
   const route = routeCourante();
-  if (!recherche && (['biographie', 'lire', 'dahira', 'magal', 'apprendre', 'galerie'].includes(route) || (['accueil', 'musiques'].includes(route) && scrollY < 40))) afficher();
+  if (!recherche && (['biographie', 'lire', 'dahira', 'galerie'].includes(route) || (['accueil', 'musiques'].includes(route) && scrollY < 40))) afficher();
 })();
 
 (async () => {
