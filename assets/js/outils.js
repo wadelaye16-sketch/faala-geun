@@ -9,20 +9,6 @@
 /** Textes et listes chargés après la première page (data/*.json). */
 let GALERIE = null;
 
-/* ---------------- Partager sur WhatsApp ---------------- */
-
-const SITE = () => new URL('./', location.href.split('#')[0]).href;
-
-function partage(texte, lien, nom = 'Partager') {
-  return `<a class="partage" href="https://wa.me/?text=${encodeURIComponent(texte + '\n\n' + lien)}" target="_blank" rel="noopener" aria-label="Partager sur WhatsApp">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 8 19.3zM9 8.5c-.3 3.2 3 6.5 6.2 6.5l1-1.8-2.2-1.2-1 .9c-1-.4-1.9-1.3-2.3-2.3l.9-1-1-2.2z"/></svg>${esc(nom)}</a>`;
-}
-
-const garde = {
-  lire(cle, defaut) { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } },
-  ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch {} }
-};
-
 /* ---------------- Zikr ---------------- */
 
 const ZIKRS = [

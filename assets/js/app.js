@@ -340,7 +340,6 @@ function carteVideo(v, i) {
       <div class="carte__pied">
         ${v.categorie ? `<span class="etiquette">${esc(v.categorie)}</span>` : ''}
         ${v.date ? `<span class="meta">${esc(dateLongue(v.date))}</span>` : ''}
-        ${partage(v.titre, /^https?:/.test(v.fichier) ? v.fichier : SITE() + '#/videos')}
       </div>
     </div>
   </article>`;
@@ -407,7 +406,6 @@ function carteEvent(e) {
       ${personne}
       ${contexte}
       ${rebours ? `<span class="compte-rebours">${esc(rebours)}</span>` : ''}
-      ${passe ? '' : partage([e.titre, d && (e.estime ? 'vers le ' : 'le ') + dateLongue(e.date), e.lieu].filter(Boolean).join(', '), SITE() + '#/evenements')}
     </div>
   </article>`;
 }
@@ -780,8 +778,7 @@ const pages = {
     const p = paroleDuJour();
     return `
     ${enTete('parole', 'La parole du jour', 'Mame Cheikh Ibra Fall')}
-    ${p ? `<img class="parole__affiche" src="${esc(p.image)}" width="1080" height="1350" alt="${esc(p.wo + ' — ' + p.fr)}">
-      <p class="parole__partage">${partage(`${p.wo}\n\n${p.fr}\n\nMame Cheikh Ibra Fall`, SITE() + '#/parole', 'Partager sur WhatsApp')}</p>`
+    ${p ? `<img class="parole__affiche" src="${esc(p.image)}" width="1080" height="1350" alt="${esc(p.wo + ' — ' + p.fr)}">`
         : messageVide('La parole du jour arrive bientôt, incha Allah.')}
     <div class="parole__reglage">${boutonParole()}</div>`;
   },

@@ -227,14 +227,6 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .decompte li small { display: block; color: var(--texte-doux); font-size: .9rem; }
 @media (min-width: 760px) { .decompte { grid-template-columns: 1fr 1.2fr; padding: 32px; } .decompte li:first-child { border-top: 0; } }
 
-/* Partager */
-.partage { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--lien); font-size: .92rem; font-weight: 700; }
-.partage svg { width: 20px; height: 20px; }
-.carte__pied .partage { margin-left: auto; }
-.event .partage { display: flex; width: max-content; margin-top: 4px; }
-.parole__partage { text-align: center; }
-.bio footer .partage { color: var(--lien); font-size: 1rem; }
-
 .vie > span:first-child:last-child { padding-left: 8px; }
 
 /* Zikr */
