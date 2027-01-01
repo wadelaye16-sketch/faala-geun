@@ -169,7 +169,7 @@ const PAGES_OUTILS = {
 };
 
 const couvertures = textes => textes.map(t => `<a href="#/lire/${esc(t.id)}">
-        <span class="livres__couverture" lang="ar" dir="rtl">${esc(t.arabe)}</span><strong>${esc(t.titre)}</strong></a>`).join('');
+        <span class="livres__couverture${t.arabe.length > 16 || /\S{9}/.test(t.arabe) ? ' livres__couverture--long' : ''}" lang="ar" dir="rtl">${esc(t.arabe)}</span><strong>${esc(t.titre)}</strong></a>`).join('');
 
 /** « Découvrir », sur l'accueil : les livres de khassaïdes, puis la galerie dès qu'il y a des photos. */
 function accueilOutils() {

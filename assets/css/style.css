@@ -275,13 +275,20 @@ a.portrait { display: block; color: inherit; text-decoration: none; -webkit-tap-
 .mame-cheikh .vies + .section__tete, .mame-cheikh .grille + .section__tete, .mame-cheikh .rail + .section__tete { margin-top: 32px; }
 
 /* Les livres, sur l'accueil */
-.livres { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--marge) * -1); padding: 4px var(--marge) 12px; scroll-padding-inline: var(--marge); }
+.livres { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--marge) * -1); padding: 6px var(--marge) 16px; scroll-padding-inline: var(--marge); }
 .livres::-webkit-scrollbar { display: none; }
-.livres a { flex: 0 0 138px; scroll-snap-align: start; }
-.livres__couverture { display: grid; place-items: center; aspect-ratio: 3 / 4; padding: 18px 12px 18px 20px; border-radius: 6px 14px 14px 6px; background: linear-gradient(90deg, var(--trait) 0 9px, transparent 9px), var(--creux); box-shadow: inset 0 0 0 1px var(--trait); color: var(--accent); font: 700 1.55rem/1.6 var(--arabe); text-align: center; }
-.livres strong { display: block; margin-top: 10px; font-size: 1rem; line-height: 1.3; }
+.livres a { flex: 0 0 156px; scroll-snap-align: start; container-type: inline-size; }
+/* Un livre relié : cuir, filets et ornements d'or (couverture.svg), dos ombré. */
+.livres__couverture { --cuir: #4A2A14; display: grid; place-items: center; aspect-ratio: 3 / 4; padding: 22% 14% 22% 21%; border-radius: 5px 12px 12px 5px; background: url("../img/couverture.svg") center / 100% 100% no-repeat, radial-gradient(120% 90% at 60% 35%, rgba(255, 226, 160, .2), transparent 62%), linear-gradient(160deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .38)), var(--cuir); box-shadow: 0 12px 24px rgba(0, 0, 0, .34), 3px 3px 0 -1px #E9DDBF, 4px 4px 0 -1px rgba(0, 0, 0, .35); color: #FFE9AE; font: 700 1.8rem/1.45 var(--arabe); font-size: 21cqw; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); transition: transform .3s var(--sortie); }
+.livres__couverture--long { font-size: 1.35rem; font-size: 14.5cqw; }
+.livres a:nth-child(4n+2) .livres__couverture { --cuir: #5A1A1C; }
+.livres a:nth-child(4n+3) .livres__couverture { --cuir: #1D2C4A; }
+.livres a:nth-child(4n+4) .livres__couverture { --cuir: #2B211B; }
+.livres a:active .livres__couverture { transform: scale(.97); }
+@media (hover: hover) { .livres a:hover .livres__couverture { transform: translateY(-5px); } }
+.livres strong { display: block; margin-top: 14px; font-size: 1.06rem; line-height: 1.3; }
 .livres + .vies { margin-top: 20px; }
-@media (min-width: 980px) { .livres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-inline: 0; padding-inline: 0; } }
+@media (min-width: 980px) { .livres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-inline: 0; padding-inline: 0 6px; } }
 
 .livres--tous { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(132px, 42%), 1fr)); gap: 22px 14px; margin-inline: 0; padding-inline: 0; overflow: visible; }
 @media (min-width: 980px) { .livres.livres--tous { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
