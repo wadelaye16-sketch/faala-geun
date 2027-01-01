@@ -329,10 +329,21 @@ const carteDirect = (d, i) => `
     </div>
   </article>`;
 
-const blocDirects = () => directs.length ? `<section class="section">
+/* Le direct de khassaïdes qui tourne jour et nuit : une ligne discrète, toujours au même endroit. */
+const ligneNonStop = () => directs.map((d, i) => d.continu ? `
+  <button class="vie vie--direct" type="button" data-direct="${i}">
+    <img src="https://i.ytimg.com/vi/${d.id}/mqdefault.jpg" alt="">
+    <span><strong>Khassaïdes non stop</strong><small><b>En direct</b> · ${esc(d.chaine)}</small></span>
+    <span class="vie__lire"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>
+  </button>` : '').join('');
+
+const blocDirects = () => {
+  const cartes = directs.map((d, i) => d.continu ? '' : carteDirect(d, i)).join('');
+  return (cartes ? `<section class="section">
     <div class="section__tete"><h2>En direct maintenant</h2></div>
-    <div class="grille">${directs.map(carteDirect).join('')}</div>
-  </section>` : '';
+    <div class="grille">${cartes}</div>
+  </section>` : '') + ligneNonStop();
+};
 
 async function chercherDirects() {
   if (!SERVICE_NOTIFS || document.hidden || Date.now() - directsVus < 45e3) return;
@@ -347,13 +358,15 @@ async function chercherDirects() {
     .filter(d => d && /^[\w-]{11}$/.test(d.id) && typeof d.titre === 'string' && typeof d.chaine === 'string');
   if (JSON.stringify(liste) === JSON.stringify(directs)) return;
   directs = liste;
-  document.documentElement.classList.toggle('a-un-direct', directs.length > 0);
+  document.documentElement.classList.toggle('a-un-direct', directs.some(d => !d.continu));
   // Sur l'accueil, rien ne bouge sous les doigts de quelqu'un qui lit plus bas.
   const zone = document.getElementById('directs');
-  if (zone && (routeCourante() === 'direct' || window.scrollY <= 40)) zone.innerHTML = zone.dataset.page ? pageDirects() : blocDirects();
+  if (zone && (routeCourante() === 'direct' || window.scrollY <= 40)) {
+    zone.innerHTML = { page: pageDirects, musiques: ligneNonStop }[zone.dataset.page]?.() ?? blocDirects();
+  }
 }
 
-const pageDirects = () => blocDirects() || (youtube(DATA.direct?.lien) ? '' : messageVide('Pas de direct pour le moment. Dès que Serigne Ahmadou Mbacké ou Jazboul Mouride commence un direct, il apparaît ici et sur l’accueil.'));
+const pageDirects = () => (directs.some(d => !d.continu) || youtube(DATA.direct?.lien) ? '' : messageVide('Pas de direct de Serigne Ahmadou Mbacké ni de Jazboul Mouride pour le moment. Dès qu’un direct commence, il apparaît ici et sur l’accueil.')) + blocDirects();
 
 /** Remplit les éléments marqués data-bind="site.xxx". */
 function appliquerTextesSite() {
@@ -755,6 +768,7 @@ const pages = {
 
     return `
     ${enTete('musiques', 'Musiques & Khassaïdes', 'Chants religieux, récitations et enregistrements audio.')}
+    <div id="directs" data-page="musiques">${ligneNonStop()}</div>
     ${barreFiltres('musiques', DATA.audios)}
     ${liste.length
       ? `<div class="liste-pistes">${liste.map(({ a, i }) => lignePiste(a, i)).join('')}</div>`
@@ -825,7 +839,7 @@ const pages = {
             allowfullscreen></iframe>
         </div>`
       : ''}
-    <div id="directs" data-page="1">${pageDirects()}</div>`;
+    <div id="directs" data-page="page">${pageDirects()}</div>`;
   },
 
   /* La parole du jour : c'est ici qu'arrive la personne qui touche la notification. */
@@ -1332,7 +1346,7 @@ app.addEventListener('click', e => {
   const enDirect = e.target.closest('[data-direct]');
   if (enDirect) {
     const d = directs[Number(enDirect.dataset.direct)];
-    return ouvrirMedia(d && { titre: d.titre, description: 'En direct · ' + d.chaine, fichier: 'https://www.youtube.com/watch?v=' + d.id });
+    return ouvrirMedia(d && { titre: d.continu ? 'Khassaïdes non stop' : d.titre, description: 'En direct · ' + d.chaine, fichier: 'https://www.youtube.com/watch?v=' + d.id });
   }
 
   const piste = e.target.closest('[data-piste]');
